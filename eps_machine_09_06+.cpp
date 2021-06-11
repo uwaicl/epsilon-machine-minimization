@@ -1,5 +1,8 @@
 // Waterloo Algebraic Intelligence and Computation Lab
-// 
+// Diretor: Prof. Chrystopher L. Nehaniv    
+//
+// Written by MITACS Intern Hanna Derets
+// 2021
 
 #include <iostream>
 #include <fstream>
