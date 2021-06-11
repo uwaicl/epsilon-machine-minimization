@@ -690,5 +690,5 @@ int main() {
 	//RUN(Meditators_MW_peak, "peak", L);
 
 
-	cout << "Hello!" << endl;
+	cout << "Hello world!" << endl;
 }
