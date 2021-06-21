@@ -4,6 +4,8 @@
 // Written by MITACS Intern Hanna Derets
 // 2021
 
+#include <filesystem>
+#include <cstdlib>
 #include <iostream>
 #include <fstream>
 #include <algorithm>
@@ -17,11 +19,6 @@
 #include <map>
 
 using namespace std;
-
-string input_data_path = "c:\\Users\\hanna\\source\\repos\\epsilon-machine-minimization_\\input_data\\";
-string output_data_folder = "c:\\Users\\hanna\\source\\repos\\epsilon-machine-minimization_\\output_data\\";
-
-string day_folder, current_output_folder, output_data_path;
 
 //ofstream debug;
 
@@ -190,17 +187,138 @@ public:
 		
 	void change_name(string new_name) { name = new_name; }
 
-	void build(string nm, vector<string>& input_data, int L);
-	void minimize(int length_of_future, double delta_t, bool checking_transition_probabilities = true, bool strict_comparison_condition = true, bool check_only_for_maximum_length = true);
+	bool build(string nm, string filename, int L);
+	bool minimize(int length_of_future, double delta_t, bool checking_transition_probabilities = true, bool strict_comparison_condition = true, bool check_only_for_maximum_length = true);
 	
 	friend double distance(eps_machine EPS1, eps_machine EPS2);
 
-	void make_DOT(bool labeled, bool without_impossible_state);
-	void make_GAP();
-	void print();
-	void print_for_debug(string filename);
+	void make_DOT(string output_path, bool labeled, bool without_impossible_state);
+	void make_GAP(string output_path);
+	void print(string output_path);
+	void print_for_debug(string output_path, string filename);
 	void print_dead();
 };
+
+class my_path {
+	vector<string> directories;
+	string path;
+public:
+	my_path(string initial_path) {
+		filesystem::create_directory(initial_path);
+		path = initial_path + "\\";
+	}
+	string get() { return path; }
+	void add(string new_dir) {
+		directories.push_back(new_dir);
+		filesystem::create_directory(path + new_dir);
+		path += new_dir + "\\";
+	}
+	void pop() {
+		if (directories.empty()) return;
+		path = path.substr(0, path.size() - directories.back().size() - 1);
+		directories.pop_back();
+	}
+};
+
+void process_the_input_data_file(string output_path, string input_path, string filename, int L, int l, double delta_t) {
+	string eps_name = filename + "_L" + to_string(L) + "_l" + to_string(l) + "_d" + to_string(delta_t).substr(2, 3);
+	eps_machine EM;
+	bool successful_build = EM.build(eps_name, input_path, L);
+	if (!successful_build) {
+		cout << "Build error: The file cannot be opened, or the file contains the wrong data format. From file: " << endl;
+		cout << input_path << endl;
+		cout << "The input file must contain only uppercase letters of the Latin alphabet" << endl;
+		exit(0);
+	}
+	bool successful_minimization = EM.minimize(l, delta_t);
+	if (!successful_minimization) {
+		cout << "Error: non deterministic minimization. From file:" << endl;
+		cout << input_path << endl;
+		cout << "Fatal error! Contact the creator!" << endl;
+		exit(0);
+	}
+	EM.make_DOT(output_path, 0,0);
+	EM.make_GAP(output_path);
+	EM.print(output_path);
+}
+
+int main(int argc, char* argv[]) {
+
+	srand(time(0));
+	//debug.open("debug.txt");
+
+	//command line parameters: default
+	filesystem::directory_entry data_directory(""); //input data directory
+	int L = 1; //history length
+	int l = 1; //length of future
+	double delta_t = 0.05; //threshold delta
+
+	for (int i = 1; i < argc; i++) {
+		if (i == 1) {
+			//cout << "param #" << i << ": " << argv[i] << endl;
+			string given_path(argv[i]); //path to the input data file
+			data_directory = filesystem::directory_entry(given_path);
+			if (!data_directory.exists()) {
+				cout << "Error: input data directory doesn't exist" << endl;
+				exit(0);
+			}
+		}
+		else if (i == 2) {
+			//cout << "param #" << i << ": " << argv[i] << endl;
+			L = atoi(argv[i]);
+			if (L <= 0) {
+				cout << "Error: history length of pre-epsilon machine must be positive integer number" << endl;
+				exit(0);
+			}
+		}
+		else if (i == 3) {
+			//cout << "param #" << i << ": " << argv[i] << endl;
+			l = atoi(argv[i]);
+			if (l <= 0) {
+				cout << "Error: length of future for epsilon machine minimization must be positive integer number" << endl;
+				exit(0);
+			}
+		}
+		else if (i == 4) {
+			//cout << "param #" << i << ": " << argv[i] << endl;
+			delta_t = atof(argv[i]);
+			if (delta_t < 0 || delta_t > 1) {
+				cout << "Error: threshold delta for epsilon machine minimization must be real number in range [0..1]" << endl;
+				exit(0);
+			}
+		}
+	}
+
+	cout << "Processing started ..." << endl;
+
+	my_path output_path(filesystem::current_path().string() + "\\Output data");
+
+	if (data_directory.is_directory()) {
+		output_path.add(data_directory.path().filename().string());
+		int cur_depth = 0;
+		auto rec_dir_it = filesystem::recursive_directory_iterator(data_directory);
+		for (auto& dirEntry : rec_dir_it)
+		{
+			while (rec_dir_it.depth() < cur_depth) {
+				output_path.pop();
+				cur_depth--;
+			}
+			if (dirEntry.is_directory()) {
+				output_path.add(dirEntry.path().filename().string());
+				cur_depth++;
+			}
+			else {
+				process_the_input_data_file(output_path.get(), dirEntry.path().string(), dirEntry.path().filename().string(), L, l, delta_t);		
+			}
+		}
+	}
+	else {
+		process_the_input_data_file(output_path.get(), data_directory.path().string(), data_directory.path().filename().string(), L, l, delta_t);
+	}
+	cout << "Completed successfully!" << endl;
+	//debug.close();
+}
+
 
 void eps_machine::resize() {
 	state_word = vector<string>(number_of_states);
@@ -254,6 +372,7 @@ bool eps_machine::computational_non_strict_comparison(int x, int y, bool only_fo
 		if (sum_abs[i] >= delta_t) return false;
 	return true;
 };
+
 void eps_machine::calc_sum(int x, int y, double px, double py, int cur_length_of_future, vector<double>& s, bool only_for_maximum_length) {
 	if (cur_length_of_future < 0) { //finish point, add the difference of the probabilities we came here with
 		s[cur_length_of_future] += abs(px - py);
@@ -265,7 +384,15 @@ void eps_machine::calc_sum(int x, int y, double px, double py, int cur_length_of
 	}
 };
 
-void eps_machine::build(string nm, vector<string>& input_data, int L) {
+bool eps_machine::build(string nm, string filename, int L) {
+	vector<string> input_data;
+	ifstream fin; fin.open(filename);
+	if (!fin.is_open()) return false;
+	while (!fin.eof()) {
+		string s; fin >> s;
+		if (!s.empty()) input_data.push_back(s);
+	}
+	fin.close();
 	name = nm;
 	history_length = L;
 	int N = input_data.size();
@@ -277,8 +404,9 @@ void eps_machine::build(string nm, vector<string>& input_data, int L) {
 		total_number_of_states += n - history_length + 1;
 		total_number_of_letters += n;
 		for (int j = 0; j < n; j++) {
+			if (input_data[i][j] < 'A' || input_data[i][j] > 'Z') return false;
 			number_of_occurrences_of_letter_in_data[input_data[i][j] - 'A']++;
-			alphabet_size = max(alphabet_size, input_data[i][j] - 'A' + 1);
+			alphabet_size = max(alphabet_size, input_data[i][j] - 'A' + 1);	
 		}
 	}
 	//DETERMINING STATES AND THEIR NUMBERS
@@ -362,6 +490,7 @@ void eps_machine::build(string nm, vector<string>& input_data, int L) {
 			}
 		}
 	}
+	return true;
 };
 
 bool eps_machine::define_minified_version(disjoint_set_union& eq_classes, vector<vector<int>>& transition_from_class) {
@@ -496,7 +625,7 @@ void eps_machine::merge(disjoint_set_union& eq_classes, int x, int y, vector<vec
 	}
 }
 
-void eps_machine::minimize(int l, double delta, bool checking_transition_probabilities, bool strict_comparison_condition, bool check_only_for_maximum_length) {
+bool eps_machine::minimize(int l, double delta, bool checking_transition_probabilities, bool strict_comparison_condition, bool check_only_for_maximum_length) {
 	length_of_future = l; delta_t = delta;
 	//int counter = 0;
 	//debug << "step: " << counter << ", ";
@@ -529,17 +658,15 @@ void eps_machine::minimize(int l, double delta, bool checking_transition_probabi
 		//debug << "step: " << counter << ", "; 
 		//debug << "partition size: " << eq_classes.get_partition_size() << endl;
 		bool deterministic = define_minified_version(eq_classes, transition_from_class);
-		if (!deterministic) {
-			cout << "Error: non deterministic minimization!" << endl;
-			exit(0);
-		}
+		if (!deterministic) { return false;}
 		//debug.close();
 	};
+	return true;
 };
 
-void eps_machine::make_DOT(bool labeled, bool without_impossible_state) {
+void eps_machine::make_DOT(string output_path, bool labeled, bool without_impossible_state) {
 	ofstream fout;
-	fout.open(output_data_path + name + ".dot");
+	fout.open(output_path + name + ".dot");
 	fout << "digraph " << name << " {" << endl;
 	fout << "size = \"6,8.5\"\nratio = \"fill\"" << endl;
 	fout << "node [shape = circle];\nnode [fontsize = 24];\nedge [fontsize = 24];\n";
@@ -556,9 +683,9 @@ void eps_machine::make_DOT(bool labeled, bool without_impossible_state) {
 	fout.close();
 };
 
-void eps_machine::make_GAP() {
+void eps_machine::make_GAP(string output_path) {
 	ofstream fout;
-	fout.open(output_data_path + name + ".g");
+	fout.open(output_path + name + ".g");
 	//HEADER
 	fout << "# Epsilon Machine Constructed from " << name << " with maximum history length " << history_length << " and future length " << length_of_future << "." << endl;
 	fout << "#  with threshold delta for for causal state merging: " << delta_t << endl;
@@ -601,9 +728,9 @@ void eps_machine::make_GAP() {
 	fout.close();
 };
 
-void eps_machine::print() {
+void eps_machine::print(string output_path) {
 	ofstream fout;
-	fout.open(output_data_path + name + ".txt");
+	fout.open(output_path + name + ".txt");
 	fout << "Alphabet size: " << alphabet_size << endl;
 	fout << "History length: " << history_length << endl;
 	fout << "Number of causal states: " << number_of_states << endl;
@@ -641,10 +768,10 @@ void eps_machine::print() {
 	fout.close();
 };
 
-void eps_machine::print_for_debug(string filename) {
+void eps_machine::print_for_debug(string output_path, string filename) {
 	
 	ofstream fout;
-	fout.open(output_data_path + filename + ".txt");
+	fout.open(output_path + filename + ".txt");
 	fout << number_of_states << " " << state_num.size() << endl;
 	for (auto cur = state_num.begin(); cur != state_num.end(); ++cur) {
 		fout << cur->first << " " << cur->second << endl;
@@ -729,9 +856,9 @@ double distance(eps_machine EPS1, eps_machine EPS2) {
 	return d;
 };
 
-void dist_series(eps_machine PEM, double delta_t_start, double delta_t_finish, double dt, int length_of_future) {
+void dist_series(string output_path, eps_machine PEM, double delta_t_start, double delta_t_finish, double dt, int length_of_future) {
 	ofstream dist;
-	dist.open(output_data_path + PEM.get_name() + ".txt");
+	dist.open(output_path + PEM.get_name() + ".txt");
 
 	for (double delta_t = delta_t_start; delta_t <= delta_t_finish; delta_t += dt) {
 		//cout << delta_t << endl;
@@ -740,6 +867,8 @@ void dist_series(eps_machine PEM, double delta_t_start, double delta_t_finish, d
 	}
 	dist.close();
 }
+
+/*
 
 void run_fileset_for_minimization(vector<string>& file_name, string mode, int L) {
 	ofstream FL;
@@ -811,188 +940,6 @@ void run_file_for_minimization(string file_name, int L_start, int L_finish, doub
 	flist.close();
 }
 
-int main() {
-
-	//Meditators
-
-	vector<string> Meditators_MW_clock(10);
-	Meditators_MW_clock[0] = "M01_R1_MW1_clock";
-	Meditators_MW_clock[1] = "M01_R1_MW2_clock";
-	Meditators_MW_clock[2] = "M02_R1_MW1_clock";
-	Meditators_MW_clock[3] = "M02_R1_MW2_clock";
-	Meditators_MW_clock[4] = "M03_R1_MW1_clock";
-	Meditators_MW_clock[5] = "M03_R1_MW2_clock";
-	Meditators_MW_clock[6] = "M04_R1_MW1_clock";
-	Meditators_MW_clock[7] = "M04_R1_MW2_clock";
-	Meditators_MW_clock[8] = "M05_R1_MW1_clock";
-	Meditators_MW_clock[9] = "M05_R1_MW2_clock";
-
-	vector<string> Meditators_MW_peak(10);
-	Meditators_MW_peak[0] = "M01_R1_MW1_peak";
-	Meditators_MW_peak[1] = "M01_R1_MW2_peak";
-	Meditators_MW_peak[2] = "M02_R1_MW1_peak";
-	Meditators_MW_peak[3] = "M02_R1_MW2_peak";
-	Meditators_MW_peak[4] = "M03_R1_MW1_peak";
-	Meditators_MW_peak[5] = "M03_R1_MW2_peak";
-	Meditators_MW_peak[6] = "M04_R1_MW1_peak";
-	Meditators_MW_peak[7] = "M04_R1_MW2_peak";
-	Meditators_MW_peak[8] = "M05_R1_MW1_peak";
-	Meditators_MW_peak[9] = "M05_R1_MW2_peak";
-
-	vector<string> Meditators_MW_event(10);
-	Meditators_MW_event[0] = "M01_R1_MW1_event";
-	Meditators_MW_event[1] = "M01_R1_MW2_event";
-	Meditators_MW_event[2] = "M02_R1_MW1_event";
-	Meditators_MW_event[3] = "M02_R1_MW2_event";
-	Meditators_MW_event[4] = "M03_R1_MW1_event";
-	Meditators_MW_event[5] = "M03_R1_MW2_event";
-	Meditators_MW_event[6] = "M04_R1_MW1_event";
-	Meditators_MW_event[7] = "M04_R1_MW2_event";
-	Meditators_MW_event[8] = "M05_R1_MW1_event";
-	Meditators_MW_event[9] = "M05_R1_MW2_event";
-
-	//Controls
-
-	vector<string> Controls_MW_clock(20);
-	Controls_MW_clock[0] = "C01_R1_MW1_clock";
-	Controls_MW_clock[1] = "C01_R1_MW2_clock";
-	Controls_MW_clock[2] = "C01_R2_MW1_clock";
-	Controls_MW_clock[3] = "C01_R2_MW2_clock";
-	Controls_MW_clock[4] = "C02_R1_MW1_clock";
-	Controls_MW_clock[5] = "C02_R1_MW2_clock";
-	Controls_MW_clock[6] = "C02_R2_MW1_clock";
-	Controls_MW_clock[7] = "C02_R2_MW2_clock";
-	Controls_MW_clock[8] = "C03_R1_MW1_clock";
-	Controls_MW_clock[9] = "C03_R1_MW2_clock";
-	Controls_MW_clock[10] = "C03_R2_MW1_clock";
-	Controls_MW_clock[11] = "C03_R2_MW2_clock";
-	Controls_MW_clock[12] = "C04_R1_MW1_clock";
-	Controls_MW_clock[13] = "C04_R1_MW2_clock";
-	Controls_MW_clock[14] = "C04_R2_MW1_clock";
-	Controls_MW_clock[15] = "C04_R2_MW2_clock";
-	Controls_MW_clock[16] = "C05_R1_MW1_clock";
-	Controls_MW_clock[17] = "C05_R1_MW2_clock";
-	Controls_MW_clock[18] = "C05_R2_MW1_clock";
-	Controls_MW_clock[19] = "C05_R2_MW2_clock";
-
-	vector<string>Controls_MW_peak(20);
-	Controls_MW_peak[0] = "C01_R1_MW1_peak";
-	Controls_MW_peak[1] = "C01_R1_MW2_peak";
-	Controls_MW_peak[2] = "C01_R2_MW1_peak";
-	Controls_MW_peak[3] = "C01_R2_MW2_peak";
-	Controls_MW_peak[4] = "C02_R1_MW1_peak";
-	Controls_MW_peak[5] = "C02_R1_MW2_peak";
-	Controls_MW_peak[6] = "C02_R2_MW1_peak";
-	Controls_MW_peak[7] = "C02_R2_MW2_peak";
-	Controls_MW_peak[8] = "C03_R1_MW1_peak";
-	Controls_MW_peak[9] = "C03_R1_MW2_peak";
-	Controls_MW_peak[10] = "C03_R2_MW1_peak";
-	Controls_MW_peak[11] = "C03_R2_MW2_peak";
-	Controls_MW_peak[12] = "C04_R1_MW1_peak";
-	Controls_MW_peak[13] = "C04_R1_MW2_peak";
-	Controls_MW_peak[14] = "C04_R2_MW1_peak";
-	Controls_MW_peak[15] = "C04_R2_MW2_peak";
-	Controls_MW_peak[16] = "C05_R1_MW1_peak";
-	Controls_MW_peak[17] = "C05_R1_MW2_peak";
-	Controls_MW_peak[18] = "C05_R2_MW1_peak";
-	Controls_MW_peak[19] = "C05_R2_MW2_peak";
-
-	vector<string> Controls_MW_event(20);
-	Controls_MW_event[0] = "C01_R1_MW1_event";
-	Controls_MW_event[1] = "C01_R1_MW2_event";
-	Controls_MW_event[2] = "C01_R2_MW1_event";
-	Controls_MW_event[3] = "C01_R2_MW2_event";
-	Controls_MW_event[4] = "C02_R1_MW1_event";
-	Controls_MW_event[5] = "C02_R1_MW2_event";
-	Controls_MW_event[6] = "C02_R2_MW1_event";
-	Controls_MW_event[7] = "C02_R2_MW2_event";
-	Controls_MW_event[8] = "C03_R1_MW1_event";
-	Controls_MW_event[9] = "C03_R1_MW2_event";
-	Controls_MW_event[10] = "C03_R2_MW1_event";
-	Controls_MW_event[11] = "C03_R2_MW2_event";
-	Controls_MW_event[12] = "C04_R1_MW1_event";
-	Controls_MW_event[13] = "C04_R1_MW2_event";
-	Controls_MW_event[14] = "C04_R2_MW1_event";
-	Controls_MW_event[15] = "C04_R2_MW2_event";
-	Controls_MW_event[16] = "C05_R1_MW1_event";
-	Controls_MW_event[17] = "C05_R1_MW2_event";
-	Controls_MW_event[18] = "C05_R2_MW1_event";
-	Controls_MW_event[19] = "C05_R2_MW2_event";
+*/
 
 
-	srand(time(0));
-
-	//debug.open("debug.txt");
-
-	day_folder = "Data_21_06";
-	current_output_folder = "non-monotonicity_of_the_number_of_states_test";
-
-	cout << "Day folder: " << day_folder << endl;
-	cout << "Current output folder: " << current_output_folder << endl;
-	cout << endl << "Do you agree? \t: ";
-	bool ok; cin >> ok;
-	if (!ok) {
-
-	};
-
-	output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-
-	//dist series
-	
-	int L = 5;
-	//for (auto filename : Meditators_MW_peak) {
-		vector<string> data;
-		ifstream fin; fin.open(input_data_path + "M03_R1_MW1_peak" + ".txt");
-		while (!fin.eof()) {
-			string s; fin >> s;
-			if (!s.empty()) data.push_back(s);
-		}
-		fin.close();
-		eps_machine PRE; PRE.build("M03_R1_MW1_peak_L5_", data, L);
-		PRE.print_dead();
-		dist_series(PRE, 0, 0.5, 0.005, L);
-		//eps_machine EM = PRE;
-		//EM.minimize(5, 0.385, 0);
-		//PRE.minimize(5, 0.385, 0);
-	//}
-	
-
-	/*
-	for (int L = 6; L <= 6; L++) {
-		current_output_folder = "M_MW_L" + to_string(L) + "\\" + "clock";
-		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-		run_fileset_for_minimization(Meditators_MW_clock, "clock", L);
-
-		current_output_folder = "M_MW_L" + to_string(L) + "\\" + "event";
-		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-		run_fileset_for_minimization(Meditators_MW_event, "event", L);
-
-		current_output_folder = "M_MW_L" + to_string(L) + "\\" + "peak";
-		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-		run_fileset_for_minimization(Meditators_MW_peak, "peak", L);
-		cout << "L " << L << " OK" << endl;
-	}
-	*/
-	/*
-	for (int L = 1; L <= 7; L++) {
-		current_output_folder = "C_MW_L" + to_string(L) + "\\" + "clock";
-		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-		run_fileset_for_minimization(Controls_MW_clock, "clock", L);
-
-		current_output_folder = "C_MW_L" + to_string(L) + "\\" + "event";
-		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-		run_fileset_for_minimization(Controls_MW_event, "event", L);
-
-		current_output_folder = "C_MW_L" + to_string(L) + "\\" + "peak";
-		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
-		run_fileset_for_minimization(Controls_MW_peak, "peak", L);
-
-		cout << "L " << L << " OK" << endl;
-	}
-	*/
-
-	//string file_name = "M04_R1_MW2_event";
-	//run_file_for_minimization(file_name, 1, 7, 0, 0.5, 0.05);
-
-	//debug.close();
-}
