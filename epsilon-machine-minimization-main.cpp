@@ -140,13 +140,13 @@ protected:
 	//other type of comparison - one by one through entire depth without multiplication
 	bool check_equality_one_by_one(int x, int y, int cur_length_of_future, bool ok);
 
-	void merge(disjoint_set_union& eq_classes, int x, int y);
+	void merge(disjoint_set_union& eq_classes, int x, int y, vector<vector<int>> &transition_from_class);
 
 	//function that calculates probability of certain future (given the mask of future string) recursively
 	// returns the number of the final state and the probability of this future
 	pair<int, double> p(int state, long long future, int cur_length_of_future);
 
-	void define_minified_version(disjoint_set_union& eq_classes);
+	bool define_minified_version(disjoint_set_union& eq_classes, vector<vector<int>>& transition_from_class);
 
 public:
 
@@ -194,6 +194,7 @@ public:
 	void make_DOT(bool labeled, bool without_impossible_state);
 	void make_GAP();
 	void print();
+	void print_for_debug(string filename);
 	void print_dead();
 };
 
@@ -207,29 +208,7 @@ void eps_machine::resize() {
 	number_of_occurrences_of_the_event_after_the_state = vector<vector<int>>(number_of_states, vector<int>(alphabet_size, 0));
 }
 
-void eps_machine::merge(disjoint_set_union& eq_classes, int x, int y) {
-	if (eq_classes.get(x) == eq_classes.get(y)) return;
-	int representative_x = eq_classes.get(x);
-	int representative_y = eq_classes.get(y);
-	eq_classes.unite(x, y);
-	for (int event = 0; event < alphabet_size; event++) {
-		// if transition from united parents (with current event) to at least one child
-		// leads to "IMPOSSIBLE" or "UNKNOWN" state
-		// then we don't have to unite children of this transitions 
-		int child_1 = transition[representative_x][event];
-		int child_2 = transition[representative_y][event];
-		bool real_child_1 = (child_1 != 0 && child_1 != number_of_states - 1);
-		bool real_child_2 = (child_2 != 0 && child_2 != number_of_states - 1);
-		if (real_child_1 && real_child_2)
-			merge(eq_classes, child_1, child_2);
-		else if (real_child_1)
-			transition[eq_classes.get(x)][event] = child_1;
-		else if (real_child_2)
-			transition[eq_classes.get(x)][event] = child_2;
-		else if (child_1 == number_of_states - 1 || child_2 == number_of_states - 1)
-			transition[eq_classes.get(x)][event] = number_of_states - 1;
-	}
-}
+
 
 // returns the number of the final state and the probability of this future
 pair<int, double> eps_machine::p(int state, long long future, int cur_length_of_future) {
@@ -242,7 +221,7 @@ bool eps_machine::check_equality_one_by_one(int x, int y, int cur_length_of_futu
 	if (!ok) return false;
 	for (int ev = 0; ev < alphabet_size && ok; ev++) {
 		ok &= abs(probability[x][ev] - probability[y][ev]) < delta_t;
-		if (cur_length_of_future > 1 && probability[x][ev] > 1e-8 && probability[y][ev] > 1e-8)
+		if (cur_length_of_future > 1 && transition[x][ev] != 0 && transition[y][ev] != 0)
 			ok &= check_equality_one_by_one(transition[x][ev], transition[y][ev], cur_length_of_future - 1, ok);
 	}
 	return ok;
@@ -347,8 +326,8 @@ void eps_machine::build(string nm, vector<string>& input_data, int L) {
 
 	resize();
 
-	for (auto x : state_num)
-		state_word[x.second] = get_word(x.first);
+	for (auto x = state_num.begin(); x != state_num.end(); ++x)
+		state_word[x->second] = get_word(x->first);
 
 	//COUNTING THE NUMBER OF OCCURRENCES OF STATES AND LETTERS AFTER THEM IN LINES
 	for (int i = 0; i < N; i++) {
@@ -397,14 +376,14 @@ void eps_machine::build(string nm, vector<string>& input_data, int L) {
 	}
 };
 
-void eps_machine::define_minified_version(disjoint_set_union& eq_classes) {
+bool eps_machine::define_minified_version(disjoint_set_union& eq_classes, vector<vector<int>>& transition_from_class) {
 
 	int new_size = eq_classes.get_partition_size();
 	auto eq_num = eq_classes.get_renumbered_unions();
 
 	vector<string> new_state_word(new_size);
 	set<pair<long long, int>> new_state_num;
-	vector<vector<int>> new_transition(new_size, vector<int>(alphabet_size, 0));
+	vector<vector<int>> new_transition(new_size, vector<int>(alphabet_size, -1));
 	vector<vector<double>> new_probability(new_size, vector<double>(alphabet_size, 0));
 
 	vector<int> new_number_of_occurrences_of_state(new_size, 0), new_number_of_occurrences_of_state_at_the_end_of_the_line(new_size, 0);
@@ -412,8 +391,8 @@ void eps_machine::define_minified_version(disjoint_set_union& eq_classes) {
 
 	set<int> new_DEAD;
 
-	for (auto cur : state_num) {
-		long long state_mask = cur.first, pre_num = cur.second;
+	for (auto cur = state_num.begin(); cur != state_num.end(); ++cur) {
+		long long state_mask = cur->first, pre_num = cur->second;
 		int new_num = eq_num[eq_classes.get(pre_num)];
 		new_state_num.insert({ state_mask, new_num });
 		if (new_state_word[new_num].empty())
@@ -433,19 +412,43 @@ void eps_machine::define_minified_version(disjoint_set_union& eq_classes) {
 	}
 	//
 	// DETERMINING TRANSITIONS
+	bool deterministic = true;
 	for (int i = 0; i < number_of_states; i++) {
 		for (int event = 0; event < alphabet_size; event++) {
-			int s1 = eq_classes.get(i), s2 = eq_classes.get(transition[s1][event]);
-			new_transition[eq_num[s1]][event] = eq_num[s2];
+			int start_class = eq_num[eq_classes.get(i)], finish_class = eq_num[eq_classes.get(transition[i][event])];
+			if(new_transition[start_class][event] == -1)
+				new_transition[start_class][event] = finish_class;
+			else {
+				int prev = new_transition[start_class][event];
+				if (prev != finish_class) {
+					if (prev != 0 && prev != new_size - 1 && finish_class != 0 && finish_class != new_size - 1) {// different real transitions
+						deterministic = false;
+						//cout << "Error: different real transitions!" << endl;
+						//exit(0);
+					}
+					else if(finish_class != 0 && finish_class != new_size - 1) new_transition[start_class][event] = finish_class; //the highest priority
+					else if(finish_class == new_size - 1 && prev == 0) new_transition[start_class][event] = finish_class;//higher priority
+				}
+			}
 		}
 	}
+	for (int i = 0; i < new_size; i++) {
+		for (int event = 0; event < alphabet_size; event++) {
+			if (new_transition[i][event] == -1) {
+				deterministic = false;
+				//cout << "Error: non determined transition from equivalence class!" << endl;
+				//exit(0);
+			}
+		}
+	}
+	if (!deterministic) return false;
 	//DETERMINING PROBABILITIES
 	for (int state = 0; state < new_size; state++) {
 		for (int event = 0; event < alphabet_size; event++) {
 			if (state == 0) { //IMPOSSIBLE
 				new_probability[state][event] = 1.0 / alphabet_size;
 			}
-			else if (state == number_of_states - 1) { //UNKNOWN
+			else if (state == new_size - 1) { //UNKNOWN
 				new_probability[state][event] = 1.0 * number_of_occurrences_of_letter_in_data[event] / total_number_of_letters;
 			}
 			else { //REAL STATE
@@ -473,6 +476,36 @@ void eps_machine::define_minified_version(disjoint_set_union& eq_classes) {
 	number_of_occurrences_of_the_event_after_the_state = new_number_of_occurrences_of_the_event_after_the_state;
 
 	DEAD = new_DEAD;
+	return true;
+}
+
+void eps_machine::merge(disjoint_set_union& eq_classes, int x, int y, vector<vector<int>> &transition_from_class) {
+	if (eq_classes.get(x) == eq_classes.get(y)) return;
+	//debug << "merge: " << x << " and " << y << endl;
+	int representative_x = eq_classes.get(x);
+	int representative_y = eq_classes.get(y);
+	eq_classes.unite(x, y);
+	vector<pair<int, int>> couples_of_kids_to_merge;
+	for (int event = 0; event < alphabet_size; event++) {
+		// if transition from united parents (with current event) to at least one child
+		// leads to "IMPOSSIBLE" or "UNKNOWN" state
+		// then we don't have to unite children of this transitions 
+		int child_1 = transition_from_class[representative_x][event];
+		int child_2 = transition_from_class[representative_y][event];
+		bool real_child_1 = (child_1 != 0 && child_1 != number_of_states - 1);
+		bool real_child_2 = (child_2 != 0 && child_2 != number_of_states - 1);
+		if (real_child_1 && real_child_2)
+			couples_of_kids_to_merge.push_back({ child_1, child_2 });
+		else if (real_child_1)
+			transition_from_class[eq_classes.get(x)][event] = child_1;
+		else if (real_child_2)
+			transition_from_class[eq_classes.get(x)][event] = child_2;
+		else if (child_1 == number_of_states - 1 || child_2 == number_of_states - 1)
+			transition_from_class[eq_classes.get(x)][event] = number_of_states - 1;
+	}
+	for (auto child : couples_of_kids_to_merge) {
+		merge(eq_classes, child.first, child.second, transition_from_class);
+	}
 }
 
 void eps_machine::minimize(int l, double delta, bool use_strict_condition) {
@@ -480,12 +513,19 @@ void eps_machine::minimize(int l, double delta, bool use_strict_condition) {
 	//int counter = 0;
 	//debug << "step: " << counter << ", ";
 	//debug << "partition size: " << number_of_states << endl;
+	
 	while (true) {
 		//name.back() = '0' + counter;
-		//print();
+		//print_for_debug(name + "_d" + to_string(delta) + "_step_" + to_string(counter) + ".txt");
+		//debug.open(output_data_path + "Debug" + name + "_d" + to_string(delta) + "_step_" + to_string(counter) + ".txt");
 		//counter++;
-
 		disjoint_set_union eq_classes(number_of_states);
+		vector<vector<int>> transition_from_class(number_of_states, vector<int>(alphabet_size));
+		for (int i = 0; i < number_of_states; i++) {
+			for (int j = 0; j < alphabet_size; j++) {
+				transition_from_class[i][j] = transition[i][j];
+			}
+		}
 		for (int i = 1; i + 1 < number_of_states; i++) {
 			for (int j = i + 1; j + 1 < number_of_states; j++) {
 				if (eq_classes.get(i) == eq_classes.get(j)) continue; // they are already merged
@@ -504,14 +544,20 @@ void eps_machine::minimize(int l, double delta, bool use_strict_condition) {
 
 				bool equivalent = check_equality_one_by_one(i, j, length_of_future, true);
 				if (equivalent) {
-					merge(eq_classes, i, j);
+					//debug << "! Directly_equivalent ! : " << i << " and " << j << endl;
+					merge(eq_classes, i, j, transition_from_class);
 				}
 			}
 		}
 		if (eq_classes.get_partition_size() == number_of_states) break; // no pair of equivalent states
 		//debug << "step: " << counter << ", "; 
 		//debug << "partition size: " << eq_classes.get_partition_size() << endl;
-		define_minified_version(eq_classes);
+		bool deterministic = define_minified_version(eq_classes, transition_from_class);
+		if (!deterministic) {
+			cout << "Error: non deterministic minimization!" << endl;
+			exit(0);
+		}
+		//debug.close();
 	};
 };
 
@@ -527,7 +573,7 @@ void eps_machine::make_DOT(bool labeled, bool without_impossible_state) {
 			if (without_impossible_state && transition[i][ev] == 0) continue;
 			if (labeled)
 				fout << "\"" << state_word[i] << "\"" << " -> " << "\"" << state_word[transition[i][ev]] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(2) << probability[i][ev] << " \"];" << endl;
-			else fout << i << " -> " << "\"" << transition[i][ev] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(2) << probability[i][ev] << " \"];" << endl;
+			else fout << i << " -> " << "\"" << transition[i][ev] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(16) << probability[i][ev] << " \"];" << endl;
 		}
 	}
 	fout << "}" << endl;
@@ -618,6 +664,67 @@ void eps_machine::print() {
 	}
 	fout.close();
 };
+void eps_machine::print_for_debug(string filename) {
+	
+	ofstream fout;
+	fout.open(output_data_path + filename + ".txt");
+	fout << number_of_states << " " << state_num.size() << endl;
+	for (auto cur = state_num.begin(); cur != state_num.end(); ++cur) {
+		fout << cur->first << " " << cur->second << endl;
+	}
+	for (int i = 0; i < number_of_states; i++) {
+		for (int ev = 0; ev < alphabet_size; ev++) {
+			fout << transition[i][ev] << " ";
+		}
+		fout << endl;
+	}
+	for (int i = 0; i < number_of_states; i++) {
+		for (int ev = 0; ev < alphabet_size; ev++) {
+			fout << fixed << setprecision(16) << probability[i][ev] << " ";
+		}
+		fout << endl;
+	}
+	fout.close();
+	/*
+	ofstream fout;
+	fout.open(output_data_path + filename + ".txt");
+	fout << "Alphabet size: " << alphabet_size << endl;
+	fout << "History length: " << history_length << endl;
+	fout << "Number of causal states: " << number_of_states << endl;
+	fout << "Dead states: " << DEAD.size() << (DEAD.size() == 0 ? "" : ": ");
+	for (auto x : DEAD) fout << state_word[x] << " ";
+	fout << endl << endl;
+	fout << "States: " << endl;
+	for (int i = 0; i < number_of_states; i++) {
+		fout << i << ": " << state_word[i] << endl;
+	}
+	fout << "\nTransitions \t";
+	for (int ev = 0; ev < alphabet_size; ev++) {
+		fout << char('A' + ev) << "\t";
+	}
+	fout << endl;
+	for (int i = 0; i < number_of_states; i++) {
+		fout << i << ": \t\t";
+		for (int ev = 0; ev < alphabet_size; ev++) {
+			fout << transition[i][ev] << " \t";
+		}
+		fout << endl;
+	}
+	fout << "\nProbabilities \t";
+	for (int ev = 0; ev < alphabet_size; ev++) {
+		fout << char('A' + ev) << "\t";
+	}
+	fout << endl;
+	for (int i = 0; i < number_of_states; i++) {
+		fout << i << ": \t\t";
+		for (int ev = 0; ev < alphabet_size; ev++) {
+			fout << fixed << setprecision(2) << probability[i][ev] << " \t";
+		}
+		fout << endl;
+	}
+	fout.close();
+	*/
+};
 
 void eps_machine::print_dead() {
 	if (DEAD.empty()) {
@@ -665,7 +772,7 @@ void run_fileset_for_minimization(vector<string>& file_name, string mode, int L)
 	vector<vector<string>> data(file_name.size());
 	//read data
 	for (int i = 0; i < file_name.size(); i++) {
-		ifstream fin; fin.open(input_data_path + file_name[i]/* + ".txt"*/);
+		ifstream fin; fin.open(input_data_path + file_name[i] + ".txt");
 		while (!fin.eof()) {
 			string s; fin >> s;
 			if (!s.empty()) data[i].push_back(s);
@@ -840,8 +947,8 @@ int main() {
 
 	//debug.open("debug.txt");
 
-	day_folder = "Data_17_06";
-	current_output_folder = "Dist_series";
+	day_folder = "Data_21_06";
+	current_output_folder = "non-monotonicity_of_the_number_of_states_test";
 
 	cout << "Day folder: " << day_folder << endl;
 	cout << "Current output folder: " << current_output_folder << endl;
@@ -853,21 +960,28 @@ int main() {
 
 	output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
 
+	//dist series
+	
 	int L = 5;
-	for (auto filename : Meditators_MW_event) {
+	//for (auto filename : Meditators_MW_peak) {
 		vector<string> data;
-		ifstream fin; fin.open(input_data_path + filename + ".txt");
+		ifstream fin; fin.open(input_data_path + "M03_R1_MW1_peak" + ".txt");
 		while (!fin.eof()) {
 			string s; fin >> s;
 			if (!s.empty()) data.push_back(s);
 		}
 		fin.close();
-		eps_machine PRE; PRE.build(filename, data, L);
+		eps_machine PRE; PRE.build("M03_R1_MW1_peak_L5", data, L);
+		PRE.print_dead();
 		dist_series(PRE, 0, 0.5, 0.005, L);
-	}
+		//eps_machine EM = PRE;
+		//EM.minimize(5, 0.385, 0);
+		//PRE.minimize(5, 0.385, 0);
+	//}
+	
 
 	/*
-	for (int L = 1; L <= 9; L++) {
+	for (int L = 6; L <= 6; L++) {
 		current_output_folder = "M_MW_L" + to_string(L) + "\\" + "clock";
 		output_data_path = output_data_folder + day_folder + "\\" + current_output_folder + "\\";
 		run_fileset_for_minimization(Meditators_MW_clock, "clock", L);
