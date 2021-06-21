@@ -90,15 +90,17 @@ public:
 };
 
 class eps_machine {
-protected:
 	string name;
 	int alphabet_size, number_of_states;
 	int history_length, length_of_future;
 	int total_number_of_states, total_number_of_letters;
 	double delta_t;
 
-	vector<string> state_word;
-	set<pair<long long, int>> state_num;
+	vector<string> state_word; // state_word[i] - the word that corresponds to the state i
+	//for an equivalence class, a string consisting of a concatenation of words separated by spaces
+	set<pair<long long, int>> state_num; //consists of pairs {state_mask, state_number}
+	//state_mask is a mask of word from the pre-epsilon machine
+	//states of pre epsilon machine that fall into the same equivalence class have the state_number
 	vector<vector<int>> transition;
 	vector<vector<double>> probability;
 
@@ -110,51 +112,6 @@ protected:
 
 	void resize();
 
-	long long get_next_mask(long long mask, int event) {
-		mask %= binpow(alphabet_size, history_length - 1);
-		mask *= alphabet_size;
-		mask += event;
-		return mask;
-	}
-	//ATTENTION! this function returns the number of result state after intuitive transition
-	//IF THIS STATE IS PRESENT in PRE eps machine
-	//otherwise it returns -1, instead of 'IMPOSSIBLE' state - 0
-	int get_intuitive_transition(int number_of_state, int event) {
-		long long mask = get_mask(state_word[number_of_state]);
-		return get_number_of_state(get_next_mask(mask, event));
-	}
-
-	//returns true/false result of comparison of states x and y
-	//iterates though all futures of given length 
-	//calculate probability of certain future and check equality 
-	//according to corresponding condition 
-	bool check_strict_equality(int x, int y);
-	bool check_equality(int x, int y);
-
-	//a similar function for checking the equality of probabilities of all lengths less than or equal to l
-	//that is recursive comparison over the entire depth
-	bool check_equality_over_entire_depth(int x, int y);
-	bool check_strict_equality_over_entire_depth(int x, int y, double px, double py, int cur_length_of_future, bool ok);
-	void calc_sum(int x, int y, double px, double py, int cur_length_of_future, vector<double>& s);
-
-	//other type of comparison - one by one through entire depth without multiplication
-	bool check_equality_one_by_one(int x, int y, int cur_length_of_future, bool ok);
-
-	void merge(disjoint_set_union& eq_classes, int x, int y, vector<vector<int>> &transition_from_class);
-
-	//function that calculates probability of certain future (given the mask of future string) recursively
-	// returns the number of the final state and the probability of this future
-	pair<int, double> p(int state, long long future, int cur_length_of_future);
-
-	bool define_minified_version(disjoint_set_union& eq_classes, vector<vector<int>>& transition_from_class);
-
-public:
-
-	string get_name() { return name; }
-	int get_alphabet_size() { return alphabet_size; }
-	int get_number_of_states() { return number_of_states; }
-	int get_transition(int state, int event) { return transition[state][event]; }
-	double get_probability(int state, int event) { return probability[state][event]; }
 	long long get_mask(string word) {
 		if (word == "IMPOSSIBLE") return -1;
 		if (word == "UNKNOWN") return binpow(alphabet_size, history_length);
@@ -185,11 +142,58 @@ public:
 		else return lb->second;
 	}
 	string get_words_from_the_state(int i) { return state_word[i]; }
+
+	long long get_next_mask(long long mask, int event) {
+		mask %= binpow(alphabet_size, history_length - 1);
+		mask *= alphabet_size;
+		mask += event;
+		return mask;
+	}
+	//ATTENTION! this function returns the number of result state after intuitive transition
+	//IF THIS STATE IS PRESENT in PRE eps machine
+	//otherwise it returns -1, instead of 'IMPOSSIBLE' state - 0
+	int get_intuitive_transition(int number_of_state, int event) {
+		long long mask = get_mask(state_word[number_of_state]);
+		return get_number_of_state(get_next_mask(mask, event));
+	}
+
+	//returns true/false result of comparison of states x and y
+	bool check_direct_equivalence_of_states(int x, int y, bool checking_transition_probabilities, bool strict, bool only_for_maximum_length);
+	//"checking_transition_probabilities == true" means using pairwise comparison
+	//of transition probabilities on the path, given by certain future 
+	//(iterates though all futures with length up to maximum)
+	//
+	//othervise "checking_transition_probabilities == false" computational method of comparison is used
+	//for this method parameters "strict" and "only_for_maximum_length" are specified
+	//
+	bool pairwise_transition_probabilities_comparison(int x, int y, int cur_length_of_future, bool ok = true);
+	bool computational_strict_comparison(int x, int y, double px, double py, int cur_length_of_future, bool only_for_maximum_length, bool ok = true);
+	bool computational_non_strict_comparison(int x, int y, bool only_for_maximum_length);
+	void calc_sum(int x, int y, double px, double py, int cur_length_of_future, vector<double>& s, bool only_for_maximum_length);
+	//
+	void merge(disjoint_set_union& eq_classes, int x, int y, vector<vector<int>> &transition_from_class);
+
+	//calculates probability of certain future (given the mask of future string) recursively
+	// returns the number of the final state and the probability of this future
+	pair<int, double> p(int state, long long future, int cur_length_of_future);
+
+	bool define_minified_version(disjoint_set_union& eq_classes, vector<vector<int>>& transition_from_class);
+
+public:
+
+	string get_name() { return name; }
+	int get_alphabet_size() { return alphabet_size; }
+	int get_history_length() { return history_length; }
+	int get_number_of_states() { return number_of_states; }
+	int get_transition(int state, int event) { return transition[state][event]; }
+	double get_probability(int state, int event) { return probability[state][event]; }
+		
 	void change_name(string new_name) { name = new_name; }
 
 	void build(string nm, vector<string>& input_data, int L);
-	void minimize(int length_of_future, double delta_t, bool use_strict_condition = false);
-	double distance(eps_machine EPS);
+	void minimize(int length_of_future, double delta_t, bool checking_transition_probabilities = true, bool strict_comparison_condition = true, bool check_only_for_maximum_length = true);
+	
+	friend double distance(eps_machine EPS1, eps_machine EPS2);
 
 	void make_DOT(bool labeled, bool without_impossible_state);
 	void make_GAP();
@@ -208,8 +212,6 @@ void eps_machine::resize() {
 	number_of_occurrences_of_the_event_after_the_state = vector<vector<int>>(number_of_states, vector<int>(alphabet_size, 0));
 }
 
-
-
 // returns the number of the final state and the probability of this future
 pair<int, double> eps_machine::p(int state, long long future, int cur_length_of_future) {
 	if (cur_length_of_future == 0) return  { state, 1 };
@@ -217,64 +219,50 @@ pair<int, double> eps_machine::p(int state, long long future, int cur_length_of_
 	return { transition[prev.first][future % alphabet_size], prev.second * probability[prev.first][future % alphabet_size] };
 }
 
-bool eps_machine::check_equality_one_by_one(int x, int y, int cur_length_of_future, bool ok) {
-	if (!ok) return false;
-	for (int ev = 0; ev < alphabet_size && ok; ev++) {
-		ok &= abs(probability[x][ev] - probability[y][ev]) < delta_t;
-		if (cur_length_of_future > 1 && transition[x][ev] != 0 && transition[y][ev] != 0)
-			ok &= check_equality_one_by_one(transition[x][ev], transition[y][ev], cur_length_of_future - 1, ok);
+bool eps_machine::check_direct_equivalence_of_states(int x, int y, bool checking_transition_probabilities, bool strict, bool only_for_maximum_length) {
+	if (checking_transition_probabilities) return pairwise_transition_probabilities_comparison(x, y, length_of_future);
+	else if (strict) return computational_strict_comparison(x, y, 1, 1, length_of_future, only_for_maximum_length);
+	else return computational_non_strict_comparison(x, y, only_for_maximum_length);
+};
+
+bool eps_machine::pairwise_transition_probabilities_comparison(int x, int y, int cur_length_of_future, bool ok) {//over entire depth
+	if (!ok) return false;//we already got mistake and don't need to check further
+	if (cur_length_of_future < 1 || x == 0 || y == 0) return ok; //we have no future to check or further future is impossible
+	for (int ev = 0; ev < alphabet_size && ok; ev++) { //look at the all branches down
+		ok &= abs(probability[x][ev] - probability[y][ev]) < delta_t; //check probability of descend
+		//go down and update the result considering the "sub tree"
+		ok &= pairwise_transition_probabilities_comparison(transition[x][ev], transition[y][ev], cur_length_of_future - 1, ok); 
 	}
 	return ok;
 }
 
-//BAD
-bool eps_machine::check_strict_equality(int x, int y) {
-	bool ok = true;
-	for (int mask = 0; ok && mask < binpow(alphabet_size, length_of_future); mask++) {
-		double px = p(x, mask, length_of_future).second;
-		double py = p(y, mask, length_of_future).second;
-		ok &= abs(px - py) < delta_t;
+bool eps_machine::computational_strict_comparison(int x, int y, double px, double py, int cur_length_of_future, bool only_for_maximum_length, bool ok) {
+	if (!ok) return false; //we already got mistake and don't need to check further
+	if (cur_length_of_future < 1) return abs(px - py) < delta_t; //finish point, check the probabilities we came here with
+	for (int ev = 0; ev < alphabet_size && ok; ev++) { //go down to reach finish point and update the result
+		if(!only_for_maximum_length) ok &= abs(px - py) < delta_t; //check the probabilities we came here with
+		//go down to update result with sub tree
+		ok &= computational_strict_comparison(transition[x][ev], transition[y][ev], px * probability[x][ev], py * probability[y][ev], cur_length_of_future - 1, only_for_maximum_length, ok);
 	}
 	return ok;
 };
 
-bool eps_machine::check_equality(int x, int y) {
-	double sum = 0;
-	for (int mask = 0; mask < binpow(alphabet_size, length_of_future); mask++) {
-		double px = p(x, mask, length_of_future).second;
-		double py = p(y, mask, length_of_future).second;
-		sum += abs(px - py);
-	}
-	return sum < delta_t;
-};
-//BAD
-
-bool eps_machine::check_equality_over_entire_depth(int x, int y) {
+bool eps_machine::computational_non_strict_comparison(int x, int y, bool only_for_maximum_length) {
 	vector<double> sum_abs(length_of_future + 1, 0);
-	calc_sum(x, y, 1, 1, length_of_future, sum_abs);
-	bool ok = true;
-	for (auto x : sum_abs) {
-		ok &= x < delta_t;
-	}
-	return ok;
+	calc_sum(x, y, 1, 1, length_of_future, sum_abs, only_for_maximum_length);
+	for (int i = 0; i <= length_of_future; i++)
+		if (sum_abs[i] >= delta_t) return false;
+	return true;
 };
-void eps_machine::calc_sum(int x, int y, double px, double py, int cur_length_of_future, vector<double>& s) {
-	for (int ev = 0; ev < alphabet_size; ev++) {
-		s[cur_length_of_future] += abs(px * probability[x][ev] - py * probability[y][ev]);
-		if (cur_length_of_future > 1)
-			calc_sum(transition[x][ev], transition[y][ev], px * probability[x][ev], py * probability[y][ev], cur_length_of_future - 1, s);
+void eps_machine::calc_sum(int x, int y, double px, double py, int cur_length_of_future, vector<double>& s, bool only_for_maximum_length) {
+	if (cur_length_of_future < 0) { //finish point, add the difference of the probabilities we came here with
+		s[cur_length_of_future] += abs(px - py);
+		return;
 	}
-};
-
-bool eps_machine::check_strict_equality_over_entire_depth(int x, int y, double px, double py, int cur_length_of_future, bool ok) {
-	if (!ok) return false;
-	for (int ev = 0; ev < alphabet_size && ok; ev++) {
-		ok &= abs(px * probability[x][ev] - py * probability[y][ev]) < delta_t;
-		//cout << " ev = " << ev << " ok = " << ok << " ";
-		if (cur_length_of_future > 1)
-			ok &= check_strict_equality_over_entire_depth(transition[x][ev], transition[y][ev], px * probability[x][ev], py * probability[y][ev], cur_length_of_future - 1, ok);
+	for (int ev = 0; ev < alphabet_size; ev++) { //go down to reach finish point and update the result
+		if (!only_for_maximum_length) s[cur_length_of_future] += abs(px - py);
+		calc_sum(transition[x][ev], transition[y][ev], px * probability[x][ev], py * probability[y][ev], cur_length_of_future - 1, s, only_for_maximum_length);
 	}
-	return ok;
 };
 
 void eps_machine::build(string nm, vector<string>& input_data, int L) {
@@ -508,7 +496,7 @@ void eps_machine::merge(disjoint_set_union& eq_classes, int x, int y, vector<vec
 	}
 }
 
-void eps_machine::minimize(int l, double delta, bool use_strict_condition) {
+void eps_machine::minimize(int l, double delta, bool checking_transition_probabilities, bool strict_comparison_condition, bool check_only_for_maximum_length) {
 	length_of_future = l; delta_t = delta;
 	//int counter = 0;
 	//debug << "step: " << counter << ", ";
@@ -530,19 +518,7 @@ void eps_machine::minimize(int l, double delta, bool use_strict_condition) {
 			for (int j = i + 1; j + 1 < number_of_states; j++) {
 				if (eq_classes.get(i) == eq_classes.get(j)) continue; // they are already merged
 
-				//approach #1:
-				//checking equality of the futures of length "length_of_future" with calculation of the probabilities
-				//bool equivalent = (use_strict_condition ? check_strict_equality(i, j) : check_equality(i, j));
-
-				//approach #2:
-				//checking equality of the futures over the entire depth (up to "length_of_future") with calculation of the probabilities
-				//bool equivalent = (use_strict_condition ? check_strict_equality_over_entire_depth(i, j, 1, 1, length_of_future, true) : check_equality_over_entire_depth(i, j));
-
-				//approach #3:
-				//checking equality of the futures over the entire depth (up to "length_of_future") 
-				//without calculation of the probabilities of the futures - only comparing probabilities of transitions
-
-				bool equivalent = check_equality_one_by_one(i, j, length_of_future, true);
+				bool equivalent = check_direct_equivalence_of_states(i, j, checking_transition_probabilities, strict_comparison_condition, check_only_for_maximum_length);
 				if (equivalent) {
 					//debug << "! Directly_equivalent ! : " << i << " and " << j << endl;
 					merge(eq_classes, i, j, transition_from_class);
@@ -664,6 +640,7 @@ void eps_machine::print() {
 	}
 	fout.close();
 };
+
 void eps_machine::print_for_debug(string filename) {
 	
 	ofstream fout;
@@ -735,18 +712,20 @@ void eps_machine::print_dead() {
 	for (auto x : DEAD) cout << x << " " << state_word[x] << endl;
 };
 
-double eps_machine::distance(eps_machine EPS) {
+double distance(eps_machine EPS1, eps_machine EPS2) {
+	if (EPS1.get_alphabet_size() != EPS2.get_alphabet_size() || EPS1.get_history_length() != EPS2.get_history_length())
+		return -1;
 	double d = 0;
-	for (long long mask = 0; mask < binpow(alphabet_size, history_length); mask++) {
-		for (int event = 0; event < alphabet_size; event++) {
-			int n1 = get_number_of_state(mask);
-			int n2 = EPS.get_number_of_state(mask);
-			double p1 = (n1 == -1 ? 0 : probability[n1][event]);
-			double p2 = (n2 == -1 ? 0 : EPS.get_probability(n2, event));
+	for (long long mask = 0; mask < binpow(EPS1.get_alphabet_size(), EPS1.get_history_length()); mask++) {
+		for (int event = 0; event < EPS1.get_alphabet_size(); event++) {
+			int n1 = EPS1.get_number_of_state(mask);
+			int n2 = EPS2.get_number_of_state(mask);
+			double p1 = (n1 == -1 ? 0 : EPS1.get_probability(n1, event));
+			double p2 = (n2 == -1 ? 0 : EPS2.get_probability(n2, event));
 			d += abs(p1 - p2);
 		}
 	}
-	d /= binpow(alphabet_size, history_length);
+	d /= binpow(EPS1.get_alphabet_size(), EPS1.get_history_length());
 	return d;
 };
 
@@ -756,13 +735,11 @@ void dist_series(eps_machine PEM, double delta_t_start, double delta_t_finish, d
 
 	for (double delta_t = delta_t_start; delta_t <= delta_t_finish; delta_t += dt) {
 		//cout << delta_t << endl;
-		eps_machine EM = PEM; EM.minimize(length_of_future, delta_t, 0);
-		dist << "Causal states: " << EM.get_number_of_states() << "\tdelta_t = " << fixed << setprecision(3) << delta_t << "\t\tD = " << setprecision(6) << PEM.distance(EM) << endl;
+		eps_machine EM = PEM; EM.minimize(length_of_future, delta_t);
+		dist << "Causal states: " << EM.get_number_of_states() << "\tdelta_t = " << fixed << setprecision(4) << delta_t << "\t\tD = " << setprecision(6) << distance(PEM, EM) << endl;
 	}
 	dist.close();
 }
-
-
 
 void run_fileset_for_minimization(vector<string>& file_name, string mode, int L) {
 	ofstream FL;
@@ -971,7 +948,7 @@ int main() {
 			if (!s.empty()) data.push_back(s);
 		}
 		fin.close();
-		eps_machine PRE; PRE.build("M03_R1_MW1_peak_L5", data, L);
+		eps_machine PRE; PRE.build("M03_R1_MW1_peak_L5_", data, L);
 		PRE.print_dead();
 		dist_series(PRE, 0, 0.5, 0.005, L);
 		//eps_machine EM = PRE;
