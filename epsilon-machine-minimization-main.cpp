@@ -237,10 +237,17 @@ void process_the_input_data_file(string output_path, string input_path, string f
 		cout << "Fatal error! Contact the creator!" << endl;
 		exit(0);
 	}
-	EM.make_DOT(output_path, 0,0);
+	EM.make_DOT(output_path, 0,1);
 	EM.make_GAP(output_path);
 	EM.print(output_path);
+	//
+	//string perm; int s1, s2;
+	//cin >> perm >> s1 >> s2;
+	//permutation_group_description(output_path, filename, s1, s2, perm, EM);
 }
+
+
+
 
 int main(int argc, char* argv[]) {
 
@@ -249,25 +256,28 @@ int main(int argc, char* argv[]) {
 
 	//command line parameters: default
 	filesystem::directory_entry data_directory(""); //input data directory
-	int L = 1; //history length
-	int l = 1; //length of future
-	double delta_t = 0.05; //threshold delta
+	int L = 3; //history length
+	int l = 5; //length of future
+	double delta_t = 0.4; //threshold delta
+	string output_dir = filesystem::current_path().string();
 
-	for (int i = 1; i < argc; i++) {
-		if (i == 1) {
-			//cout << "param #" << i << ": " << argv[i] << endl;
-			string given_path(argv[i]); //path to the input data file
-			data_directory = filesystem::directory_entry(given_path);
-			if (!data_directory.exists()) {
-				cout << "Error: input data directory doesn't exist" << endl;
-				exit(0);
-			}
-		}
-		else if (i == 2) {
+	if (argc == 1) {
+		cout << "Error: No data to process. The path to the directory with the input data must be specified.";
+		exit(0);
+	}
+	string given_path(argv[1]); //path to the input data file
+	data_directory = filesystem::directory_entry(given_path);
+	if (!data_directory.exists()) {
+		cout << "Error: Input data directory doesn't exist" << endl;
+		exit(0);
+	}
+
+	for (int i = 2; i < argc; i++) {
+		if (i == 2) {
 			//cout << "param #" << i << ": " << argv[i] << endl;
 			L = atoi(argv[i]);
 			if (L <= 0) {
-				cout << "Error: history length of pre-epsilon machine must be positive integer number" << endl;
+				cout << "Error: History length of pre-epsilon machine must be positive integer number" << endl;
 				exit(0);
 			}
 		}
@@ -275,7 +285,7 @@ int main(int argc, char* argv[]) {
 			//cout << "param #" << i << ": " << argv[i] << endl;
 			l = atoi(argv[i]);
 			if (l <= 0) {
-				cout << "Error: length of future for epsilon machine minimization must be positive integer number" << endl;
+				cout << "Error: Length of future for epsilon machine minimization must be positive integer number" << endl;
 				exit(0);
 			}
 		}
@@ -283,15 +293,23 @@ int main(int argc, char* argv[]) {
 			//cout << "param #" << i << ": " << argv[i] << endl;
 			delta_t = atof(argv[i]);
 			if (delta_t < 0 || delta_t > 1) {
-				cout << "Error: threshold delta for epsilon machine minimization must be real number in range [0..1]" << endl;
+				cout << "Error: Threshold delta for epsilon machine minimization must be real number in range [0..1]" << endl;
 				exit(0);
 			}
+		}
+		else if(i == 5){
+			string given_output_dir(argv[i]);
+			if (!(filesystem::directory_entry(given_output_dir).exists())) {
+				cout << "Error: The specified output directory does not exist." << endl;
+				exit(0);
+			}
+			output_dir = given_output_dir;
 		}
 	}
 
 	cout << "Processing started ..." << endl;
 
-	my_path output_path(filesystem::current_path().string() + "\\Output data");
+	my_path output_path(output_dir + "\\Output data");
 
 	if (data_directory.is_directory()) {
 		output_path.add(data_directory.path().filename().string());
@@ -646,7 +664,7 @@ bool eps_machine::minimize(int l, double delta, bool checking_transition_probabi
 		for (int i = 1; i + 1 < number_of_states; i++) {
 			for (int j = i + 1; j + 1 < number_of_states; j++) {
 				if (eq_classes.get(i) == eq_classes.get(j)) continue; // they are already merged
-
+				
 				bool equivalent = check_direct_equivalence_of_states(i, j, checking_transition_probabilities, strict_comparison_condition, check_only_for_maximum_length);
 				if (equivalent) {
 					//debug << "! Directly_equivalent ! : " << i << " and " << j << endl;
@@ -676,7 +694,7 @@ void eps_machine::make_DOT(string output_path, bool labeled, bool without_imposs
 			if (without_impossible_state && transition[i][ev] == 0) continue;
 			if (labeled)
 				fout << "\"" << state_word[i] << "\"" << " -> " << "\"" << state_word[transition[i][ev]] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(2) << probability[i][ev] << " \"];" << endl;
-			else fout << i << " -> " << "\"" << transition[i][ev] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(16) << probability[i][ev] << " \"];" << endl;
+			else fout << i << " -> " << "\"" << transition[i][ev] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(2) << probability[i][ev] << " \"];" << endl;
 		}
 	}
 	fout << "}" << endl;
@@ -869,6 +887,106 @@ void dist_series(string output_path, eps_machine PEM, double delta_t_start, doub
 }
 
 /*
+
+ void permutation_group_description(string output_path, string filename, int s1, int s2, string perm, eps_machine EM) {
+	ofstream fout; fout.open(output_path + filename + "_PermGroupDesc.txt");
+	vector<vector<int>> st(EM.get_number_of_states());
+	for (auto x = EM.state_num.begin(); x != EM.state_num.end(); ++x) {
+		st[x->second].push_back(x->first);
+	}
+	fout << "Transitions with word: " << perm << endl;
+	int cur_st = s1; fout << s1 << " -> ";
+	for (int i = 0; i < perm.size(); i++) {
+		cur_st = EM.transition[cur_st][perm[i] - 'A'];
+		fout << cur_st; if (i + 1 != perm.size()) fout << " -> ";
+	}
+	fout << endl;
+	fout << "Transitions with word: " << perm << endl;
+	cur_st = s2; fout << s2 << " -> ";
+	for (int i = 0; i < perm.size(); i++) {
+		cur_st = EM.transition[cur_st][perm[i] - 'A'];
+		fout << cur_st; if (i + 1 != perm.size()) fout << " -> ";
+	}
+	fout << endl;
+	fout << "FROM " << s1 << " TO " << s2 << ":" << endl;
+	int cur_state = s1;
+	string cur_perm = perm;
+	while (!cur_perm.empty()) {
+		string max_future;
+		set<int> max_f_start, max_f_finish;
+		fout << "Current class : [" << cur_state << "]" << endl;
+		fout << "members: ";
+		for (auto class_member : st[cur_state]) {
+			fout << EM.get_word(class_member) << " ";
+			int next_state = class_member;
+			string cur_future;
+			for (int i = 0; i < cur_perm.length(); i++) {
+				if (EM.transition[next_state][cur_perm[i] - 'A'] != 0 && EM.transition[next_state][cur_perm[i] - 'A'] != EM.number_of_states - 1) {
+					next_state = EM.transition[next_state][cur_perm[i] - 'A'];
+					cur_future += cur_perm[i];
+				}
+				else break;
+			}
+			if (cur_future.length() > max_future.length()) {
+				max_future = cur_future;
+				max_f_start.clear(); max_f_finish.clear();
+				max_f_start.insert(class_member);
+				max_f_finish.insert(next_state);
+			}
+			else if (cur_future.length() == max_future.length()) {
+				max_f_start.insert(class_member);
+				max_f_finish.insert(next_state);
+			}
+		}
+		fout << endl;
+		fout << "The maximum future that exists for class members: " << max_future << endl;
+		fout << " for members: "; for (auto x : max_f_start) fout << EM.get_word(x) << " "; fout << endl;
+		fout << "leads to members: "; for (auto x : max_f_finish) fout << EM.get_word(x) << " "; fout << endl;
+		fout << "of class number " << EM.get_number_of_state(*max_f_finish.begin()) << endl << endl;
+		cur_state = EM.get_number_of_state(*max_f_finish.begin());
+		cur_perm = cur_perm.substr(max_future.size());
+	}
+	///////////////////////
+	fout << "FROM " << s2 << " TO " << s1 << ":" << endl;
+	cur_state = s2;
+	cur_perm = perm;
+	while (!cur_perm.empty()) {
+		string max_future;
+		set<int> max_f_start, max_f_finish;
+		fout << "Current class : [" << cur_state << "]" << endl;
+		fout << "members: ";
+		for (auto class_member : st[cur_state]) {
+			fout << EM.get_word(class_member) << " ";
+			int next_state = class_member;
+			string cur_future;
+			for (int i = 0; i < cur_perm.length(); i++) {
+				if (EM.transition[next_state][cur_perm[i] - 'A'] != 0 && EM.transition[next_state][cur_perm[i] - 'A'] != EM.number_of_states - 1) {
+					next_state = EM.transition[next_state][cur_perm[i] - 'A'];
+					cur_future += cur_perm[i];
+				}
+				else break;
+			}
+			if (cur_future.length() > max_future.length()) {
+				max_future = cur_future;
+				max_f_start.clear(); max_f_finish.clear();
+				max_f_start.insert(class_member);
+				max_f_finish.insert(next_state);
+			}
+			else if (cur_future.length() == max_future.length()) {
+				max_f_start.insert(class_member);
+				max_f_finish.insert(next_state);
+			}
+		}
+		fout << endl;
+		fout << "The maximum future that exists for class members: " << max_future << endl;
+		fout << " for members: "; for (auto x : max_f_start) fout << EM.get_word(x) << " "; fout << endl;
+		fout << "leads to members: "; for (auto x : max_f_finish) fout << EM.get_word(x) << " "; fout << endl;
+		fout << "of class number " << EM.get_number_of_state(*max_f_finish.begin()) << endl << endl;
+		cur_state = EM.get_number_of_state(*max_f_finish.begin());
+		cur_perm = cur_perm.substr(max_future.size());
+	}
+	fout.close();
+}
 
 void run_fileset_for_minimization(vector<string>& file_name, string mode, int L) {
 	ofstream FL;
