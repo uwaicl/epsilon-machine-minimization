@@ -35,6 +35,7 @@ class disjoint_set_union {
 	bool renumbered = false;
 	map<int, int> number;
 	void renumber() {
+		number.clear();
 		for (int i = 0; i < size; i++) {
 			number[get(i)] = 0;
 		}
@@ -63,6 +64,11 @@ public:
 			parent[c2] = c1;
 		else
 			parent[c1] = c2;
+	}
+	void reset_data() {
+		for (int i = 0; i < size; i++) parent[i] = i;
+		renumbered = false;
+		number.clear();
 	}
 	map<int, int> get_renumbered_unions() {
 		////
@@ -246,6 +252,38 @@ void process_the_input_data_file(string output_path, string input_path, string f
 	//permutation_group_description(output_path, filename, s1, s2, perm, EM);
 }
 
+void minimization_series_at_different_deltas(string output_path, string input_path, string filename, int L, int l, double delta_t_s, double delta_t_f, double delta_t_d) {
+	string eps_name = filename + "_L" + to_string(L) + "_l" + to_string(l) + "_d_from" + to_string(delta_t_s).substr(2, 3) + "_to" + to_string(delta_t_f).substr(2, 3) + "_2";
+	eps_machine EM;
+	bool successful_build = EM.build(eps_name, input_path, L);
+	if (!successful_build) {
+		cout << "Build error: The file cannot be opened, or the file contains the wrong data format. From file: " << endl;
+		cout << input_path << endl;
+		cout << "The input file must contain only uppercase letters of the Latin alphabet" << endl;
+		exit(0);
+	}
+	ofstream dist; dist.open(output_path + eps_name);
+	for (double delta_t = delta_t_s; abs(delta_t_f + delta_t_d - delta_t) > 1e-5; delta_t += delta_t_d) {
+		eps_machine min_EM = EM;
+		bool successful_minimization = min_EM.minimize(l, delta_t);
+		if (!successful_minimization) {
+			cout << "Error: non deterministic minimization. From file:" << endl;
+			cout << input_path << endl;
+			cout << "Fatal error! Contact the creator!" << endl;
+			exit(0);
+		}
+		dist << "Causal states: " << min_EM.get_number_of_states() << "\tdelta_t = " << fixed << setprecision(4) << delta_t << "\t\tD = " << setprecision(6) << distance(EM, min_EM) << endl;
+
+	}
+	dist.close();
+	//EM.make_DOT(output_path, 0, 1);
+	//EM.make_GAP(output_path);
+	//EM.print(output_path);
+	//
+	//string perm; int s1, s2;
+	//cin >> perm >> s1 >> s2;
+	//permutation_group_description(output_path, filename, s1, s2, perm, EM);
+}
 
 
 
@@ -255,12 +293,12 @@ int main(int argc, char* argv[]) {
 	//debug.open("debug.txt");
 
 	//command line parameters: default
-	filesystem::directory_entry data_directory(""); //input data directory
-	int L = 3; //history length
+	filesystem::directory_entry data_directory("z:\\GDM\\DATA\\Meditators_Data"); //input data directory
+	int L = 5; //history length
 	int l = 5; //length of future
-	double delta_t = 0.4; //threshold delta
+	double delta_t = 0.08; //threshold delta
 	string output_dir = filesystem::current_path().string();
-
+	
 	if (argc == 1) {
 		cout << "Error: No data to process. The path to the directory with the input data must be specified.";
 		exit(0);
@@ -271,7 +309,7 @@ int main(int argc, char* argv[]) {
 		cout << "Error: Input data directory doesn't exist" << endl;
 		exit(0);
 	}
-
+	
 	for (int i = 2; i < argc; i++) {
 		if (i == 2) {
 			//cout << "param #" << i << ": " << argv[i] << endl;
@@ -309,7 +347,7 @@ int main(int argc, char* argv[]) {
 
 	cout << "Processing started ..." << endl;
 
-	my_path output_path(output_dir + "\\Output data");
+	my_path output_path(output_dir + "\\Output");
 
 	if (data_directory.is_directory()) {
 		output_path.add(data_directory.path().filename().string());
@@ -326,12 +364,14 @@ int main(int argc, char* argv[]) {
 				cur_depth++;
 			}
 			else {
-				process_the_input_data_file(output_path.get(), dirEntry.path().string(), dirEntry.path().filename().string(), L, l, delta_t);		
+				process_the_input_data_file(output_path.get(), dirEntry.path().string(), dirEntry.path().filename().string(), L, l, delta_t);	
+				//minimization_series_at_different_deltas(output_path.get(), dirEntry.path().string(), dirEntry.path().filename().string(), L, l, 0, 0.5, 0.005);
 			}
 		}
 	}
 	else {
 		process_the_input_data_file(output_path.get(), data_directory.path().string(), data_directory.path().filename().string(), L, l, delta_t);
+		//minimization_series_at_different_deltas(output_path.get(), data_directory.path().string(), data_directory.path().filename().string(), L, l, 0, 0.5, 0.005);
 	}
 	cout << "Completed successfully!" << endl;
 	//debug.close();
