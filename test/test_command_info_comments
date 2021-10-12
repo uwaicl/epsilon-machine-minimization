@@ -1,0 +1,54 @@
+# single line comments with '#' at the beginning of a line are allowed in a command file
+# empty lines are also allowed
+# extra spaces are also allowed.
+# Conditions for correct command processing:
+# 1. The command must start with a keyword
+# 2. All parameters for this command must be specified and listed in the correct order.
+# 3. There must be no spaces inside each parameter of the desired command.
+
+# Key	message mode - silent/verbose
+
+Message silent
+
+#									Request to build files:
+# Key		EpsDirName	 DataSetName 		HistoryLength	MakeDot	MakeGap	MakeLookup
+
+ Build 		sequences 	test_sequences 	      	       3 	   1 	    1 	     1
+
+
+			
+# Key		EpsDirName	 DataSetName 		HistoryLength	LengthOfTheFuture	ThresholdDelta	EquivalenceConditionKeyWord	MakeDot	MakeGap	MakeLookup
+
+Minimize 	sequences 	test_sequences 		       2 		3 		      0.05 	   comp_pairwise_prob 		    1      0         1
+
+
+# Key		DistType (epsilon/jaccard)	EpsDirName	 DataSetName 		HistoryLength	LengthOfTheFuture	ThresholdDelta	EquivalenceConditionKeyWord
+Distance 		jaccard 		sequences 	test_sequences 		       2 		0 		       0 	    comp_pairwise_prob
+
+
+
+# Key		DistType (epsilon/jaccard)	EpsDirName	 DataSetName 		HistoryLength	LengthOfTheFuture	ThresholdDelta	EquivalenceConditionKeyWord
+
+Distance 	epsilon 			sequences 	test_sequences 		       2 		0 			0 	    comp_pairwise_prob
+
+
+# Key			NumOfSets	DataSetName
+
+# EpsDirName	 DataSetName 		HistoryLength	LengthOfTheFuture	ThresholdDelta	EquivalenceConditionKeyWord
+
+DistanceDiffSets 	    5 		diffsequences
+sequences 	test_sequences 		       2 		3 		      0.05 	   comp_pairwise_prob 	
+sequences 	test_sequences 		       3 		2 		      0.25 	   comp_pairwise_prob 
+sequences 	test_sequences 		       6 		0 		       0 	   comp_pairwise_prob 		
+sequences 	test_sequences 		       4 		4 		      0.10 	   comp_pairwise_prob 
+sequences 	test_sequences 		       1 		3 		      0.01 	   comp_pairwise_prob 		
+
+
+
+# Key		EpsDirName	 DataSetName 		SeqDirName		HistoryLength	LengthOfTheFuture	ThresholdDelta	EquivalenceConditionKeyWord  MakeCsv MakeJson	MakeSeqJson	
+
+Likelihood 	sequences 	test_sequences 		sequences 		      1 		1 		      0.25 	    comp_pairwise_prob 		1 	1 	     1
+
+
+# Key		EpsDirName	 DataSetName 		ObservationInterval
+Microstates 	sequences 	test_sequences 		0.004
