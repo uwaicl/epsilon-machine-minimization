@@ -13,7 +13,7 @@ Epsilon automaton is a deterministic finite probabilistic automaton (... to be c
 
 ## Usage
 This program has a command line interface. To get an executable file, you need to follow 2 simple steps:
-1. Cloning the github repository to your computer with `git clone https://github.com/uwaicl/epsilon-machine-minimization.git' .
+1. Cloning the github repository to your computer with "git clone https://github.com/uwaicl/epsilon-machine-minimization.git" .
 2. Compilation of source files by calling the "make" command from the "epsilon-machine-minimization\eps-main" subdirectory. To successfully execute this command, you must have a g++11 compiler installed on your machine. 
 Upon completion of this command, the object files .o and also the executable file "epsilon_machine.exe" will be created on your computer.
 
@@ -21,8 +21,8 @@ To run this program you need to call it from the command line with only one para
 
 There are two options for transferring a command file:
 
- 1. <full_path_to_the_command_file>, if it is saved anywhere on your computer
- 2. <name_of_the_command_file>, if it is located in the current directory (the directory where the executable file is located)
+ 1. <full_path_to_the_command_file>, if it is saved anywhere on your computer.
+ 2. <name_of_the_command_file>, if it is located in the current directory (the directory where the executable file is located).
 
 ### Command file
 
@@ -30,12 +30,12 @@ There are two options for transferring a command file:
 ## Test
 After creating the executable file, you can run it with the command "testall" to check the correct operation of all functions supported by the program. Upon successful testing, you will see the following messages:
 
-"Testing has started."
+"Testing started."
 
 "Testing completed successfully."
 
 ## Functions and their parameters
 
 ## Created
-Created by Hanna Derets (hanna.derets@gmail.com) as part of Mitacs Globalink Research Internship at the University of Waterloo under the supervision of Professor Chrystopher Nehaniv.
+Created by Hanna Derets (hanna.derets@gmail.com) as part of Mitacs Globalink Research Internship at the University of Waterloo - Waterloo under the supervision of Professor Chrystopher Nehaniv.
 
