@@ -10,11 +10,10 @@ A prerequisite for working with the program is the presence of text files with s
 
 Epsilon automaton is a deterministic finite probabilistic automaton (... to be continued ...)
 
-## Test
 
 ## Usage
 This program has a command line interface. To get an executable file, you need to follow 2 simple steps:
-1. Cloning the github repository to your computer from [epsilon-machine-minimization] (https://github.com/uwaicl/epsilon-machine-minimization.git).
+1. Cloning the github repository to your computer from [epsilon-machine-minimization](https://github.com/uwaicl/epsilon-machine-minimization.git).
 2. Compilation of source files by calling the "make" command from the "epsilon-machine-minimization\eps-main" subdirectory. To successfully execute this command, you must have a g++11 compiler installed on your machine. 
 Upon completion of this command, the object files .o and also the executable file "epsilon_machine.exe" will be created on your computer.
 
@@ -27,6 +26,13 @@ There are two options for transferring a command file:
  2. <name_of_the_command_file>, if it is located in the current directory (the directory where the executable file is located)
 
 ### Command file
+
+
+## Test
+After creating the executable file, you can run it with the command "testall" to check the correct operation of all functions supported by the program. Upon successful testing, you will see the following messages:
+
+"Testing has started."
+"Testing completed successfully."
 
 ## Functions and their parameters
 
