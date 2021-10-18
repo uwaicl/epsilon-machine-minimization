@@ -1,8 +1,8 @@
 # epsilon-machine-minimization
 
 * [About](#about)
-    -[Input data format](#input-data-format)
-    -[Epsilon machine](#epsilon-machine)
+    - [Input data format](#input-data-format)
+    - [Epsilon machine](#epsilon-machine)
 * [Usage](#usage)
     - [Command file](#command-file)
 * [Test](#test)
