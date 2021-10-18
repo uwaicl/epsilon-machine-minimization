@@ -12,7 +12,7 @@
     - [Set Epsilon Library Directory](#set-epsilon-library-directory)
     - [Build Epsilon Machine](#build-epsilon-machine)
     - [Minimize Epsilon Machine](#minimize-epsilon-machine)
-    - [Find Distance between Epsilon Machines](#find -distance-between-epsilon-machines)
+    - [Find Distance between Epsilon Machines](#find-distance-between-epsilon-machines)
     - [Find Distance between different sets of Epsilon Machines](#find-distance-between-different-sets-of-epsilon-machines)
     - [Find Log Likelihood of Sequences against Epsilon Machines](#find-log-likelihood-of-sequences-against-epsilon-machines)
     - [Find Microstates Characteristic](#find-microstates-characteristic)
