@@ -9,14 +9,14 @@
 * [Functions and their parameters](#functions-and-their-parameters)
     - [Set Input Directory](#set-input-directory)
     - [Set Output Directory](#set-output-directory)
-    - [Set Epsilon Library Directory](#epslibdir)
-    - [Build Epsilon Machine](#build)
-    - [Minimize Epsilon Machine](#minimize)
-    - [Find Distance between Epsilon Machines](#distance)
-    - [Find Distance between different sets of Epsilon Machines](#distancediffsets)
-    - [Find Log Likelihood of Secuences against Epsilon Machines](#likelihood)
-    - [Find Microstates Characteristic](#microstates)
-    - [Set Message Mode](#message)
+    - [Set Epsilon Library Directory](#set-epsilon-library-directory)
+    - [Build Epsilon Machine](#build-epsilon-machine)
+    - [Minimize Epsilon Machine](#minimize-epsilon-machine)
+    - [Find Distance between Epsilon Machines](#find -distance-between-epsilon-machines)
+    - [Find Distance between different sets of Epsilon Machines](#find-distance-between-different-sets-of-epsilon-machines)
+    - [Find Log Likelihood of Sequences against Epsilon Machines](#find-log-likelihood-of-sequences-against-epsilon-machines)
+    - [Find Microstates Characteristic](#find-microstates-characteristic)
+    - [Set Message Mode](#set-message-mode)
 * [Sample](#sample)
 * [Created](#created)
     
@@ -173,7 +173,7 @@ Parameters:
 
 About:(...) Calculation of the Matrix of Pairwise Distances among the Sets of Epsilon Machines in the specified directories
 
-#### Find Log Likelihood of Secuences against Epsilon Machines
+#### Find Log Likelihood of Sequences against Epsilon Machines
 Key word: Likelihood
 
 Parameters: 
