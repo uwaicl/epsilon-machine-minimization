@@ -7,16 +7,16 @@
     - [Command file](#command-file)
 * [Test](#test)
 * [Functions and their parameters](#functions-and-their-parameters)
-    - [InputDir](#inputDir)
-    - [OutputDir](#outputDir)
-    - [EpsLibDir](#epslibdir)
-    - [Build](#build)
-    - [Minimize](#minimize)
-    - [Distance](#distance)
-    - [DistanceDiffSets](#distancediffsets)
-    - [Likelihood](#likelihood)
-    - [Microstates](#microstates)
-    - [Message](#message)
+    - [Set Input Directory](#set-input-directory)
+    - [Set Output Directory](#set-output-directory)
+    - [Set Epsilon Library Directory](#epslibdir)
+    - [Build Epsilon Machine](#build)
+    - [Minimize Epsilon Machine](#minimize)
+    - [Find Distance between Epsilon Machines](#distance)
+    - [Find Distance between different sets of Epsilon Machines](#distancediffsets)
+    - [Find Log Likelihood of Secuences against Epsilon Machines](#likelihood)
+    - [Find Microstates Characteristic](#microstates)
+    - [Set Message Mode](#message)
 * [Sample](#sample)
 * [Created](#created)
     
@@ -119,38 +119,80 @@ Formally, we could divide these functions into two groups - functions that proce
 There are no required functions here, but you should keep in mind that the absence of any data processing function means that it will not be called upon this program launch, 
 while the absence of any program customization function means that the program will be executed with automatic settings for this option.
 
-#### Setting the Working Directory
+
+#### Set Input Directory
 Key word: InputDir
 
 Parameters: full_path_to_the_working_directory
 
-About: Here by "Working Directory" I mean your local database (directory), containing all data sets (as subdirectories with files, maybe also containing subdirectories) that you have and want to process.
+About: Setting the Working Directory. Here by "Working Directory" I mean your local database (directory), containing all data sets (as subdirectories with files, maybe also containing subdirectories) that you have and want to process.
 It can be changed several times in the command file, or be unspecified at all (then you will have to specify full path to the data directory for the each data processing command).
 
-#### Setting the Results Output Directory
+#### Set Output Directory
 Key word: OutputDir
 
 Parameters: full_path_to_the_output_directory
 
-About: All files created by the program during its execution, with the exception of full description .json files, will be saved in the "OutputDir" (or in its subdirectory).
+About: Setting the Results Output Directory. All files created by the program during its execution, with the exception of full description .json files, will be saved in the "OutputDir" (or in its subdirectory).
 It can be changed several times in the command file. If the specified directory does not exist, it will be created automatically.
 If this directory is not specified at all, it will be automatically assigned to the "EpsilonAnalysis" subdirectory of the current directory.
 You must make sure to protect your data from being overwritten, because all files that should be created but already exist (or files that should contain different data but have the same full path exist ) will be overwritten.
 
-#### Setting the Epsilon Library Directory
+#### Set Epsilon Library Directory
 Key word: EpsLibDir
 
 Parameters: full_path_to_the_epsilon_library_directory
 
-About:(...) setting a directory for saving descriptions of all machines built during the operation of the epsilon program. Relatively speaking, a local library storing .json descriptions of all machines ever built, in order to speed up the program for future requests.
+About:(...) Setting the Epsilon Library Directory. Setting a directory for saving descriptions of all machines built during the operation of the epsilon program. Relatively speaking, a local library storing .json descriptions of all machines ever built, in order to speed up the program for future requests.
 
-#### Building the Epsilon Automaton
-#### Minimizing the Epsilon Automaton
-#### Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory
-#### Calculation of the Matrix of Pairwise Distances among the Sets of Epsilon Machines in the specified directories
-#### Calculation of the Logarithmic Likelihood of input strings to be accepted or produced by Epsilon Automata from the set of the specified directory
-#### Calculation of the Table of Characteristics of Microstates from the files of the input directory
-#### Setting the Mode of Messages about the Progress of Command Processing during program execution
+#### Build Epsilon Machine
+Key word: Build
+
+Parameters: 
+
+About:(...) Building the Epsilon Automaton
+
+#### Minimize Epsilon Machine
+Key word: Minimize
+
+Parameters: 
+
+About:(...) Minimizing the Epsilon Automaton
+
+#### Find Distance between Epsilon Machines 
+Key word: Distance
+
+Parameters: 
+
+About:(...) Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory
+
+#### Find Distance between different sets of Epsilon Machines
+Key word: DistanceDiffSets
+
+Parameters: 
+
+About:(...) Calculation of the Matrix of Pairwise Distances among the Sets of Epsilon Machines in the specified directories
+
+#### Find Log Likelihood of Secuences against Epsilon Machines
+Key word: Likelihood
+
+Parameters: 
+
+About:(...) Calculation of the Logarithmic Likelihood of input strings to be accepted or produced by Epsilon Automata from the set of the specified directory
+
+#### Find Microstates Characteristic
+Key word: Microstates
+
+Parameters: 
+
+About:(...) Calculation of the Table of Characteristics of Microstates from the files of the input directory
+
+#### Set Message Mode
+Key word: Message
+
+Parameters: 
+
+About:(...) Setting the Mode of Messages about the Progress of Command Processing during program execution
 
 ## Sample
 
