@@ -123,7 +123,7 @@ while the absence of any program customization function means that the program w
 #### Set Input Directory
 Key word: InputDir
 
-Parameters: full_path_to_the_working_directory
+Parameters: FullPathToTheWorkingDirectory
 
 About: Setting the Working Directory. Here by "Working Directory" I mean your local database (directory), containing all data sets (as subdirectories with files, maybe also containing subdirectories) that you have and want to process.
 It can be changed several times in the command file, or be unspecified at all (then you will have to specify full path to the data directory for the each data processing command).
@@ -133,7 +133,7 @@ Exaple: InputDir z:\EEG_Sequences
 #### Set Output Directory
 Key word: OutputDir
 
-Parameters: full_path_to_the_output_directory
+Parameters: FullPathToTheOutputDirectory
 
 About: Setting the Results Output Directory. All files created by the program during its execution, with the exception of full description .json files, will be saved in the "OutputDir" (or in its subdirectory).
 It can be changed several times in the command file. If the specified directory does not exist, it will be created automatically.
@@ -145,7 +145,7 @@ Exaple: OutputDir z:\EEG_EPS_Results
 #### Set Epsilon Library Directory
 Key word: EpsLibDir
 
-Parameters: full_path_to_the_epsilon_library_directory
+Parameters: FullPathToTheEpsilonLibraryDirectory
 
 About: Setting the Epsilon Library Directory. In this program, building an epsilon machine is the first and necessary step in any data processing function. 
 Since building and minimizing an automaton can be time consuming, it was decided to keep a complete description of each machine ever built during program execution. 
@@ -168,29 +168,66 @@ make sure that the directory contains only text files (or subdirectories with te
 
 DataSetName - a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
 That is, the "DataSetName" directory will be created inside the "EpsLibDir" directory, in which the hierarchical structure of the "DataDirName" directory will be completely repeated, and instead of files with sequences, 
-the corresponding files with descriptions of epsilon machines will be saved there. The name of the file with the description of the built pre-epsilon machine will have the following construction: NameOfTheFileWithTheInputData_L? - where ? will be replaced with the
-value of the HistoryLength parameter.
+the corresponding files with descriptions of epsilon machines will be saved there. 
+
+The name of the files with any information about the built pre-epsilon machine will have the following construction: NameOfTheFileWithTheInputData_L? - where '?' will be replaced with the
+value of the HistoryLength parameter. This name will be assigned to all files containing information about this epsilon machine - the only difference will be in the file extensions.
 
 However, before building machines from the source files, it will be checked whether there is already a built machine with the same name (possibly built earlier as part of a different set). 
 The search for an already built atomaton will be performed throughout the "EpsLibDir" directory. A description is considered found if a file with a name that fully matches the expected one is found 
 and if the description in it is complete. In this case, the description is read and the file is not duplicated in the newly created directory.
 
-HistoryLength - a length of history on which an atomata will be constructed. That is the number of letters needed to determine the state of epsilon machine.
+HistoryLength - a length of the history on which an atomata will be constructed. That is the number of letters needed to determine the state of epsilon machine.
 
 MakeDot, MakeGap, MakeLookup - a request to build files in the format .dot, .g, .csv, respectively. These parameters can only take values 0 and 1 - which means no / yes, respectively. Examples of all three files are provided in the Sample section.
+.dot descriptions of the machines will be saved in the directory FullPathToTheOutputDirectory/ DOT_files / DataSetName
+.g descriptions of the machines will be saved in the directory FullPathToTheOutputDirectory/ G_files / DataSetName
+.csv tables of machines will be saved in the directory FullPathToTheOutputDirectory/ LOOKUP_CSV_files / DataSetName
 
-About: Building the Epsilon Automata from the files with sequences located in the DataDirName subdirectory of working directory. This command should be called if you are interested in any of the dot gap csv files, 
-or if you want to build a description of the machine in advance to speed up the work of other functions. If you are interested in minimization, distance or likelihood, 
+About: Building the Epsilon Automata from the files with sequences located in the DataDirName subdirectory of working directory. This command should be called if you are interested in any of the .dot/ .g / .csv files, 
+or if you want to build a description of the machines in advance to speed up the work of other functions. If you are interested in minimization, distance or likelihood, 
 then you do not need to call this function, the machines will be built anyway when they are called.
 
 Exaple: Build Controls/DataDriven  Controls_Ddr  3   1   1   1
 
 #### Minimize Epsilon Machine
-Key word: Minimize
+Parameters: DataDirName DataSetName HistoryLength LengthOfTheFuture ThresholdDelta EquivalenceConditionKeyWord MakeDot MakeGap MakeLookup
 
-Parameters: 
+DataDirName - the path to the data directory from the working directory. Formally speaking, 
+the concatenation of the path to the "InputDir" directory and the "DataDirName" directory with a subdirectory sign between them is the full path to the directory containing the files with sequences for processing.
+All files found inside this subdirectory will be used to build and minimize epsilon machines. If there are extraneous files inside, information about an error in the format of the input data will be displayed and the program will be interrupted - 
+make sure that the directory contains only text files (or subdirectories with text files). All parameters specified below will be the same for all data files located in this subdirectory.
 
-About:(...) Minimizing the Epsilon Automaton
+DataSetName - a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
+That is, the "DataSetName" directory will be created inside the "EpsLibDir" directory, in which the hierarchical structure of the "DataDirName" directory will be completely repeated, and instead of files with sequences, 
+the corresponding files with descriptions of epsilon machines will be saved there. 
+
+The name of the files with any information about the built and minimized epsilon machine will have the following construction: NameOfTheFileWithTheInputData_L?_l?_d???_??? - where '?' marks will be replaced with the
+values of the corresponding parameters: L - HistoryLength, l - LengthOfTheFuture, d - ThresholdDelta and the last '???' is the EquivalenceConditionKeyWord. 
+This name will be assigned to all files containing information about this epsilon machine - the only difference will be in the file extensions.
+
+To save the files describing the minimized machines, absolutely the same check will be performed as for the files of pre-epsilon machines.
+
+HistoryLength - a length of the history on which an atomata will be constructed. That is the number of letters needed to determine the state of epsilon machine.
+LengthOfTheFuture - a length of the future on which an atomata will be minimized, must be in range [0;10]. The number of events defining future states. The probability of all possible future states determined by l future events will be taken into account when comparing the states for equivalence.
+ThresholdDelta - the maximum distance allowed between states to be considered equivalent, must be in range [0;1].
+EquivalenceConditionKeyWord - a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
+There are 5 different equivalence conditions:
+pairwise_transition_probabilities_comparison(ptp), 
+computational_strict_comparison_only_for_maximum_length(cso), 
+computational_non_strict_comparison_only_for_maximum_length(cno), 
+computational_strict_comparison_up_to_maximum_length(csu), 
+computational_non_strict_comparison_up_to_maximum_length(cnu).
+One of the abbreviations must be specified as a parameter.
+
+MakeDot, MakeGap, MakeLookup - a request to build files in the format .dot, .g, .csv, respectively. These parameters can only take values 0 and 1 - which means no / yes, respectively. Examples of all three files are provided in the Sample section.
+.dot descriptions of the machines will be saved in the directory FullPathToTheOutputDirectory/ DOT_files / DataSetName
+.g descriptions of the machines will be saved in the directory FullPathToTheOutputDirectory/ G_files / DataSetName
+.csv tables of machines will be saved in the directory FullPathToTheOutputDirectory/ LOOKUP_CSV_files / DataSetName
+
+About: Minimizing the Epsilon Automaton, constructed from the files with sequences located in the DataDirName subdirectory of working directory. This command should be called if you are interested in any of the .dot/ .g / .csv files, 
+or if you want to build a description of the minimized machines in advance to speed up the work of other functions. If you are interested in distance or likelihood, 
+then you do not need to call this function, the machines will be built and minimized anyway when they are called.
 
 #### Find Distance between Epsilon Machines 
 Key word: Distance
