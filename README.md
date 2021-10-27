@@ -218,12 +218,12 @@ To save the files describing the minimized machines, absolutely the same check w
 
 ***EquivalenceConditionKeyWord*** - a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
 There are 5 different equivalence conditions:
-pairwise_transition_probabilities_comparison(ptp), 
-computational_strict_comparison_only_for_maximum_length(cso), 
-computational_non_strict_comparison_only_for_maximum_length(cno), 
-computational_strict_comparison_up_to_maximum_length(csu), 
-computational_non_strict_comparison_up_to_maximum_length(cnu).
-One of the abbreviations must be specified as a parameter.
+1. pairwise transition probabilities comparison - key word: comp_pairwise_prob - abbreviation: ptp, 
+2. computational strict comparison only for maximum_length - key word: calc_strict_maxonly - abbreviation: cso, 
+3. computational non strict comparison only for maximum length - key word: calc_nonstrict_maxonly - abbreviation: cno, 
+4. computational strict comparison up to maximum length - key word: calc_strict_uptomax - abbreviation: csu, 
+5. computational non strict comparison up to maximum length - key word: calc_nonstrict_uptomax - abbreviation: cnu.
+One of the key words must be specified as a parameter of the Minimization function, and one of the abbreviations will be added to the name of the created file.
 
 ***MakeDot***, ***MakeGap***, ***MakeLookup*** - a request to build files in the format .dot, .g, .csv, respectively. These parameters can only take values 0 and 1 - which means no / yes, respectively. Examples of all three files are provided in the Sample section.
 .dot descriptions of the machines will be saved in the directory FullPathToTheOutputDirectory/ DOT_files / DataSetName
