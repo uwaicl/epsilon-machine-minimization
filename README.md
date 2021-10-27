@@ -217,12 +217,14 @@ To save the files describing the minimized machines, absolutely the same check w
 ***ThresholdDelta*** - the maximum distance allowed between states to be considered equivalent, must be in range [0;1].
 
 ***EquivalenceConditionKeyWord*** - a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
+
 There are 5 different equivalence conditions:
-1. pairwise transition probabilities comparison - key word: comp_pairwise_prob - abbreviation: ptp, 
-2. computational strict comparison only for maximum_length - key word: calc_strict_maxonly - abbreviation: cso, 
-3. computational non strict comparison only for maximum length - key word: calc_nonstrict_maxonly - abbreviation: cno, 
-4. computational strict comparison up to maximum length - key word: calc_strict_uptomax - abbreviation: csu, 
-5. computational non strict comparison up to maximum length - key word: calc_nonstrict_uptomax - abbreviation: cnu.
+1. pairwise transition probabilities comparison, key word: comp_pairwise_prob, abbreviation: ptp, 
+2. computational strict comparison only for maximum_length, key word: calc_strict_maxonly, abbreviation: cso, 
+3. computational non strict comparison only for maximum length, key word: calc_nonstrict_maxonly, abbreviation: cno, 
+4. computational strict comparison up to maximum length, key word: calc_strict_uptomax, abbreviation: csu, 
+5. computational non strict comparison up to maximum length, key word: calc_nonstrict_uptomax, abbreviation: cnu.
+
 One of the key words must be specified as a parameter of the Minimization function, and one of the abbreviations will be added to the name of the created file.
 
 ***MakeDot***, ***MakeGap***, ***MakeLookup*** - a request to build files in the format .dot, .g, .csv, respectively. These parameters can only take values 0 and 1 - which means no / yes, respectively. Examples of all three files are provided in the Sample section.
