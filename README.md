@@ -332,27 +332,27 @@ Controls/DataDriven Controls_Ddr 4 4 0.01 comp_pairwise_prob
 Controls/DataDriven Controls_Ddr 5 5 0.01 comp_pairwise_prob
 
 #### Find Log Likelihood of Sequences against Epsilon Machines
-Key word: Likelihood
+**Key word**: Likelihood
 
-Parameters: 
+**Parameters**: 
 
-About:(...) Calculation of the Logarithmic Likelihood of input strings to be accepted or produced by Epsilon Automata from the set of the specified directory
+**About**:(...) Calculation of the Logarithmic Likelihood of input strings to be accepted or produced by Epsilon Automata from the set of the specified directory
 
 #### Find Microstates Characteristic
-Key word: Microstates
+**Key word**: Microstates
 
-Parameters: 
+**Parameters**: 
 
-About:(...) Calculation of the Table of Characteristics of Microstates from the files of the input directory
+**About**:(...) Calculation of the Table of Characteristics of Microstates from the files of the input directory
 
 #### Set Message Mode
-Key word: Message
+**Key word**: Message
 
 Parameters: MessageMode
 
 ***MessageMode*** - can be one of two possible values - "silent"/ "verbose". 
 
-About: Setting the Mode of Messages about the Progress of Command Processing during program execution.
+**About**: Setting the Mode of Messages about the Progress of Command Processing during program execution.
 
 "silent" mode means that during the execution of all commands from the command file, no messages about the processing progress will be displayed on the screen.
 
@@ -365,7 +365,7 @@ the following messages will be displayed:
 
 Error messages in the case of an emergency interruption of the program will always appear, regardless of which message mode is selected.
 
-Example: Message silent
+**Example**: Message silent
 
 ## Sample
 
