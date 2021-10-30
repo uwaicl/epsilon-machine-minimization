@@ -177,7 +177,7 @@ However, before building machines from the source files, it will be checked whet
 The search for an already built atomaton will be performed throughout the "EpsLibDir" directory. A description is considered found if a file with a name that fully matches the expected one is found 
 and if the description in it is complete. In this case, the description is read and the file is not duplicated in the newly created directory.
 
-***HistoryLength*** - a length of the history on which an atomata will be constructed. That is the number of letters needed to determine the state of epsilon machine.
+***HistoryLength*** - a length of the history on which an atomata will be constructed, must be in range [1;7]. That is the number of letters needed to determine the state of epsilon machine.
 
 ***MakeDot***, ***MakeGap***, ***MakeLookup*** - a request to build files in the format .dot, .g, .csv, respectively. These parameters can only take values 0 and 1 - which means no / yes, respectively. Examples of all three files are provided in the Sample section.
 .dot descriptions of the machines will be saved in the directory FullPathToTheOutputDirectory/ DOT_files / DataSetName
@@ -195,12 +195,12 @@ then you do not need to call this function, the machines will be built anyway wh
 
 **Parameters**: DataDirName, DataSetName, HistoryLength, LengthOfTheFuture, ThresholdDelta, EquivalenceConditionKeyWord, MakeDot, MakeGap, MakeLookup.
 
-***DataDirName*** - the path to the data directory from the working directory. Formally speaking, 
+***DataDirName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) the path to the data directory from the working directory. Formally speaking, 
 the concatenation of the path to the "InputDir" directory and the "DataDirName" directory with a subdirectory sign between them is the full path to the directory containing the files with sequences for processing.
 All files found inside this subdirectory will be used to build and minimize epsilon machines. If there are extraneous files inside, information about an error in the format of the input data will be displayed and the program will be interrupted - 
 make sure that the directory contains only text files (or subdirectories with text files). All parameters specified below will be the same for all data files located in this subdirectory.
 
-***DataSetName*** - a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
+***DataSetName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
 That is, the "DataSetName" directory will be created inside the "EpsLibDir" directory, in which the hierarchical structure of the "DataDirName" directory will be completely repeated, and instead of files with sequences, 
 the corresponding files with descriptions of epsilon machines will be saved there. 
 
@@ -210,7 +210,7 @@ This name will be assigned to all files containing information about this epsilo
 
 To save the files describing the minimized machines, absolutely the same check will be performed as for the files of pre-epsilon machines.
 
-***HistoryLength*** - a length of the history on which an atomata will be constructed. That is the number of letters needed to determine the state of epsilon machine.
+***HistoryLength*** - (*the same as for the ["build"](#build-epsilon-machine) function*) a length of the history on which an atomata will be constructed, must be in range [1;7]. That is the number of letters needed to determine the state of epsilon machine.
 
 ***LengthOfTheFuture*** - a length of the future on which an atomata will be minimized, must be in range [0;10]. The number of events defining future states. The probability of all possible future states determined by l future events will be taken into account when comparing the states for equivalence.
 
@@ -241,9 +241,28 @@ then you do not need to call this function, the machines will be built and minim
 #### Find Distance between Epsilon Machines 
 Key word: Distance
 
-Parameters: 
+Parameters: DistType DataDirName DataSetName HistoryLength LengthOfTheFuture ThresholdDelta EquivalenceConditionKeyWord
 
-About:(...) Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory
+***DistType*** - can be one of two possible values - "epsilon"/ "jaccard". More details about how these distances are calculated can be found in the LaTeX file (or will be added later).
+
+***DataDirName*** - (*the same as for the "build" function*) the path to the data directory from the working directory. Formally speaking, 
+the concatenation of the path to the "InputDir" directory and the "DataDirName" directory with a subdirectory sign between them is the full path to the directory containing the files with sequences for processing.
+All files found inside this subdirectory will be used to build and minimize epsilon machines. If there are extraneous files inside, information about an error in the format of the input data will be displayed and the program will be interrupted - 
+make sure that the directory contains only text files (or subdirectories with text files). All parameters specified below will be the same for all data files located in this subdirectory.
+
+***DataSetName*** - (*the same as for the "build" function*) a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
+That is, the "DataSetName" directory will be created inside the "EpsLibDir" directory, in which the hierarchical structure of the "DataDirName" directory will be completely repeated, and instead of files with sequences, 
+the corresponding files with descriptions of epsilon machines will be saved there. 
+
+***HistoryLength*** - (*the same as for the "build" function*) a length of the history on which an atomata will be constructed, must be in range [1;7]. That is the number of letters needed to determine the state of epsilon machine.
+
+***LengthOfTheFuture*** - (*the same as for the "minimize" function*) a length of the future on which an atomata will be minimized, must be in range [0;10]. The number of events defining future states. The probability of all possible future states determined by l future events will be taken into account when comparing the states for equivalence.
+
+***ThresholdDelta*** - the maximum distance allowed between states to be considered equivalent, must be in range [0;1].
+
+***EquivalenceConditionKeyWord*** - a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
+
+About: Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory
 
 #### Find Distance between different sets of Epsilon Machines
 Key word: DistanceDiffSets
@@ -269,9 +288,24 @@ About:(...) Calculation of the Table of Characteristics of Microstates from the 
 #### Set Message Mode
 Key word: Message
 
-Parameters: 
+Parameters: MessageMode
 
-About:(...) Setting the Mode of Messages about the Progress of Command Processing during program execution
+***MessageMode*** - can be one of two possible values - "silent"/ "verbose". 
+
+About: Setting the Mode of Messages about the Progress of Command Processing during program execution.
+
+"silent" mode means that during the execution of all commands from the command file, no messages about the processing progress will be displayed on the screen.
+
+"verbose" mode means that messages will be displayed about the start of processing each command from the command file, as well as about their completion (or the completion of some stage of processing this command). 
+
+For example, when processing the command for calculating the matrix of pairwise distances of a set of machines (when all machines are already in the library), namely: 
+"Distance jaccard Controls/DataDriven Controls_Ddr 2 5 0.01 comp_pairwise_prob", 
+the following messages will be displayed: 
+"Processing the "Distance" command. Built. Minimized. Calculated."
+
+Error messages in the case of an emergency interruption of the program will always appear, regardless of which message mode is selected.
+
+Example: Message silent
 
 ## Sample
 
