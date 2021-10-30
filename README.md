@@ -86,7 +86,7 @@ Available commands:
 9. "Microstates" - calculation of characteristics of the sequences in the dataset. (In the case of EEG observation sequences, this is the average duration of microstates, percentage coverage of all observation times, etc).
 10. "Message" - setting the mode of messages about the progress of command processing while the program is running ("silent"/"verbose" are available).
 
-For a detailed description of each command, see the "Functions and their parameters" section.
+For a detailed description of each command, see the [Functions and their parameters](#functions-and-their-parameters) section.
 
 Rules for writing a command file:
 1. Each command must begin with a keyword (without quotes).
@@ -239,37 +239,88 @@ then you do not need to call this function, the machines will be built and minim
 **Exaple**: Minimize Controls/DataDriven Controls_Ddr  2  3  0.05  comp_pairwise_prob   1   1   1
 
 #### Find Distance between Epsilon Machines 
-Key word: Distance
+**Key word**: Distance
 
-Parameters: DistType DataDirName DataSetName HistoryLength LengthOfTheFuture ThresholdDelta EquivalenceConditionKeyWord
+**Parameters**: DistType, DataDirName, DataSetName, HistoryLength, LengthOfTheFuture, ThresholdDelta, EquivalenceConditionKeyWord.
 
 ***DistType*** - can be one of two possible values - "epsilon"/ "jaccard". More details about how these distances are calculated can be found in the LaTeX file (or will be added later).
 
-***DataDirName*** - (*the same as for the "build" function*) the path to the data directory from the working directory. Formally speaking, 
+***DataDirName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) the path to the data directory from the working directory. Formally speaking, 
 the concatenation of the path to the "InputDir" directory and the "DataDirName" directory with a subdirectory sign between them is the full path to the directory containing the files with sequences for processing.
 All files found inside this subdirectory will be used to build and minimize epsilon machines. If there are extraneous files inside, information about an error in the format of the input data will be displayed and the program will be interrupted - 
 make sure that the directory contains only text files (or subdirectories with text files). All parameters specified below will be the same for all data files located in this subdirectory.
 
-***DataSetName*** - (*the same as for the "build" function*) a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
+***DataSetName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
 That is, the "DataSetName" directory will be created inside the "EpsLibDir" directory, in which the hierarchical structure of the "DataDirName" directory will be completely repeated, and instead of files with sequences, 
 the corresponding files with descriptions of epsilon machines will be saved there. 
 
-***HistoryLength*** - (*the same as for the "build" function*) a length of the history on which an atomata will be constructed, must be in range [1;7]. That is the number of letters needed to determine the state of epsilon machine.
+***HistoryLength*** - (*the same as for the ["build"](#build-epsilon-machine) function*) a length of the history on which an atomata will be constructed, must be in range [1;7]. That is the number of letters needed to determine the state of epsilon machine.
 
-***LengthOfTheFuture*** - (*the same as for the "minimize" function*) a length of the future on which an atomata will be minimized, must be in range [0;10]. The number of events defining future states. The probability of all possible future states determined by l future events will be taken into account when comparing the states for equivalence.
+***LengthOfTheFuture*** - (*the same as for the ["minimize"](#minimize-epsilon-machine) function*) a length of the future on which an atomata will be minimized, must be in range [0;10]. The number of events defining future states. The probability of all possible future states determined by l future events will be taken into account when comparing the states for equivalence.
 
-***ThresholdDelta*** - the maximum distance allowed between states to be considered equivalent, must be in range [0;1].
+***ThresholdDelta*** - (*the same as for the ["minimize"](#minimize-epsilon-machine) function*) the maximum distance allowed between states to be considered equivalent, must be in range [0;1].
 
-***EquivalenceConditionKeyWord*** - a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
+***EquivalenceConditionKeyWord*** - (*the same as for the ["minimize"](#minimize-epsilon-machine) function*) a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
 
-About: Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory
+**About**: Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory. All files contained in the specified DataDirName directory (or its subdirectories) will be taken to construct
+epsilon automata using the same parameters (history length, minimization) - thus a set of epsilon machines is created.
+Next, the matrix of pairwise (epsilon or jacquard) distances between the machines of this set will be calculated, the obtained values will be saved in a .csv file. 
+The name of this file will have the following pattern: 
+'DataSetName_L?_jaccard_distance_matrix.csv'    or    'DataSetName_L?_epsilon_distance_matrix.csv' - if the machines in the set are not minimized
+'DataSetName_L?_l?d???_*?*_jaccard_distance_matrix.csv'    or    'DataSetName_L?_l?d???_*?*_epsilon_distance_matrix.csv' - if the machines in the set are minimized
+'?' marks will be replaced with the values of the corresponding parameters : L - the history length, l - the length of the future, d - the threshold delta, *?* - the areviations of the equivalence conditions of the states in minimization.
+File location: FullPathToTheOutputDirectory/ Distance
+
+**Exaple**: Distance jaccard Controls/DataDriven Controls_Ddr 3 7 0.001 comp_pairwise_prob
 
 #### Find Distance between different sets of Epsilon Machines
-Key word: DistanceDiffSets
 
-Parameters: 
+**Key word**: DistanceDiffSets
 
-About:(...) Calculation of the Matrix of Pairwise Distances among the Sets of Epsilon Machines in the specified directories
+**Parameters**: NumOfSets, NameOfTheWholeSet, {DataDirName_i, DataSetName_i, HistoryLength_i, LengthOfTheFuture_i, ThresholdDelta_i, EquivalenceConditionKeyWord_i}.
+
+For the calculation, it is necessary to indicate the number of different sets, their general name and for each of them all the parameters necessary for their complete determination 
+(all the same as in the [previous distance function](#find-distance-between-epsilon-machines) only without the type of distance). That is, all parameters from curly braces {} must be repeated NumOfSets times - for each set.
+
+***NumOfSets*** - the number of different sets between which you want to calculate the distance. Since the distance will be calculated between all machines of all sets, then two sets are considered different if they differ by at least one parameter 
+from {DataSetName, HistoryLength, LengthOfTheFuture, ThresholdDelta, EquivalenceConditionKeyWord}.
+
+***NameOfTheWholeSet*** - a reasonable name that you give to the set of all files, located in the all "DataDirName" directories.
+This name will be used in the name of the file containing the calculation results.
+
+***DataDirName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) the path to the data directory from the working directory. Formally speaking, 
+the concatenation of the path to the "InputDir" directory and the "DataDirName" directory with a subdirectory sign between them is the full path to the directory containing the files with sequences for processing.
+All files found inside this subdirectory will be used to build and minimize epsilon machines. If there are extraneous files inside, information about an error in the format of the input data will be displayed and the program will be interrupted - 
+make sure that the directory contains only text files (or subdirectories with text files). All parameters specified below will be the same for all data files located in this subdirectory.
+
+***DataSetName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) a reasonable name that you give to the set of files, located in the "DataDirName" directory. This name will be used as a name of the directory with all .json descriptions of the machines. 
+That is, the "DataSetName" directory will be created inside the "EpsLibDir" directory, in which the hierarchical structure of the "DataDirName" directory will be completely repeated, and instead of files with sequences, 
+the corresponding files with descriptions of epsilon machines will be saved there. 
+
+***HistoryLength*** - (*the same as for the ["build"](#build-epsilon-machine) function*) a length of the history on which an atomata will be constructed, must be in range [1;7]. That is the number of letters needed to determine the state of epsilon machine.
+
+***LengthOfTheFuture*** - (*the same as for the ["minimize"](#minimize-epsilon-machine) function*) a length of the future on which an atomata will be minimized, must be in range [0;10]. The number of events defining future states. The probability of all possible future states determined by l future events will be taken into account when comparing the states for equivalence.
+
+***ThresholdDelta*** - (*the same as for the ["minimize"](#minimize-epsilon-machine) function*) the maximum distance allowed between states to be considered equivalent, must be in range [0;1].
+
+***EquivalenceConditionKeyWord*** - (*the same as for the ["minimize"](#minimize-epsilon-machine) function*) a way to determine the distance between states. Several ways of setting the distance have been defined, more details about the formulas for calculating them and their descriptions can be found in the LaTeX file, but their varieties and abbreviations will be given here.
+
+**About**: Calculation of the Matrix of Pairwise Distances among the Sets of Epsilon Machines in the specified directories. This function implements the ability to calculate the epsilon distance between machines built on different parameters (that is, on different history lengths or different minimization parameters). 
+More details about the method of determining the distance for such machines can be read in the Latex file (or will be written here later). This method is only defined for epsilon distance.
+
+Next, the matrix of pairwise distances between the machines of this set will be calculated, the obtained values will be saved in a .csv file. 
+The name of this file will have the following pattern: 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+'?' marks will be replaced with the values of the corresponding parameters : L - the history length, l - the length of the future, d - the threshold delta, *?* - the areviations of the equivalence conditions of the states in minimization.
+File location: FullPathToTheOutputDirectory/ Distance
+
+**Exaple**: 
+DistanceDiffSets 	    5 		Controls_L1_L5
+Controls/DataDriven Controls_Ddr 1 1 0.01 comp_pairwise_prob
+Controls/DataDriven Controls_Ddr 2 2 0.01 comp_pairwise_prob
+Controls/DataDriven Controls_Ddr 3 3 0.01 comp_pairwise_prob
+Controls/DataDriven Controls_Ddr 4 4 0.01 comp_pairwise_prob
+Controls/DataDriven Controls_Ddr 5 5 0.01 comp_pairwise_prob
 
 #### Find Log Likelihood of Sequences against Epsilon Machines
 Key word: Likelihood
