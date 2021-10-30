@@ -264,11 +264,16 @@ the corresponding files with descriptions of epsilon machines will be saved ther
 
 **About**: Calculation of the Matrix of Pairwise Distances among the set of Epsilon Machines in the specified directory. All files contained in the specified DataDirName directory (or its subdirectories) will be taken to construct
 epsilon automata using the same parameters (history length, minimization) - thus a set of epsilon machines is created.
+
 Next, the matrix of pairwise (epsilon or jacquard) distances between the machines of this set will be calculated, the obtained values will be saved in a .csv file. 
 The name of this file will have the following pattern: 
+
 'DataSetName_L?_jaccard_distance_matrix.csv'    or    'DataSetName_L?_epsilon_distance_matrix.csv' - if the machines in the set are not minimized
+
 'DataSetName_L?_l?d???_*?*_jaccard_distance_matrix.csv'    or    'DataSetName_L?_l?d???_*?*_epsilon_distance_matrix.csv' - if the machines in the set are minimized
+
 '?' marks will be replaced with the values of the corresponding parameters : L - the history length, l - the length of the future, d - the threshold delta, *?* - the areviations of the equivalence conditions of the states in minimization.
+
 File location: FullPathToTheOutputDirectory/ Distance
 
 **Exaple**: Distance jaccard Controls/DataDriven Controls_Ddr 3 7 0.001 comp_pairwise_prob
@@ -290,6 +295,7 @@ This name will be used in the name of the file containing the calculation result
 
 ***DataDirName*** - (*the same as for the ["build"](#build-epsilon-machine) function*) the path to the data directory from the working directory. Formally speaking, 
 the concatenation of the path to the "InputDir" directory and the "DataDirName" directory with a subdirectory sign between them is the full path to the directory containing the files with sequences for processing.
+
 All files found inside this subdirectory will be used to build and minimize epsilon machines. If there are extraneous files inside, information about an error in the format of the input data will be displayed and the program will be interrupted - 
 make sure that the directory contains only text files (or subdirectories with text files). All parameters specified below will be the same for all data files located in this subdirectory.
 
@@ -309,9 +315,12 @@ the corresponding files with descriptions of epsilon machines will be saved ther
 More details about the method of determining the distance for such machines can be read in the Latex file (or will be written here later). This method is only defined for epsilon distance.
 
 Next, the matrix of pairwise distances between the machines of this set will be calculated, the obtained values will be saved in a .csv file. 
+
 The name of this file will have the following pattern: 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
 '?' marks will be replaced with the values of the corresponding parameters : L - the history length, l - the length of the future, d - the threshold delta, *?* - the areviations of the equivalence conditions of the states in minimization.
+
 File location: FullPathToTheOutputDirectory/ Distance
 
 **Exaple**: 
