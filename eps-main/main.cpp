@@ -27,6 +27,7 @@ int main(int argc, char* argv[]) {
 	srand(time(0));
 
 	map<string, int> int_identifier = {
+		{"", -2},
 		{"\\n", -1},
 		{"InputDir", 1},
 		{"OutputDir", 2},
@@ -50,7 +51,7 @@ int main(int argc, char* argv[]) {
 		cout << "Error: Command file missing."; exit(0);
 	}
 
-	ifstream cmd_file; string cmd_path;// = "c:\\Users\\hanna\\source\\repos\\12_08\\cmd_file_MED_Canonical_merged_10_epsilon_distance_PRE_MIN_DiffLengthSetsL1_L7_pre_min_together";
+	ifstream cmd_file; string cmd_path;
 	filesystem::path input_dir, cur_input, sequences_input;
 	filesystem::path output_dir = filesystem::current_path(); output_dir.concat(subdir + "EPSILON_ANALYSIS");
 	filesystem::path eps_lib_dir = filesystem::current_path(); eps_lib_dir.concat(subdir + "EPSILON_MACHINE_LIB");
@@ -85,7 +86,9 @@ int main(int argc, char* argv[]) {
 		string command; cmd_file >> command;
 		if (!command.empty() && command[0] == '#') command = "#";
 		switch (int_identifier[command]) {
-		case -1: // empty line
+		case -2: // empty line
+			break;
+		case -1: // new line character
 			break;
 		case 1: // input dir
 			cmd_file >> input_dir;
