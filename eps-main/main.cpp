@@ -72,7 +72,7 @@ int main(int argc, char* argv[]) {
 		eps_lib_dir = filesystem::current_path().parent_path(); eps_lib_dir.concat(subdir + "test" + subdir + "test_output" + subdir + "EPSILON_MACHINE_LIB");
 	}
 	else if (argv[1][0] == '/' || argv[1][1] == ':') cmd_path = argv[1];
-	else cmd_path = filesystem::current_path().string() + subdir + argv[0];
+	else cmd_path = filesystem::current_path().string() + subdir + argv[1];
 
 	cmd_file.open(cmd_path);
 
