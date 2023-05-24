@@ -122,7 +122,7 @@ void set_of_machines::build(filesystem::path input_dir_path, filesystem::path ou
 		return;
 	}
 
-	auto rec_dir_it = filesystem::recursive_directory_iterator(input_dir_path); //before this must check for the file
+	auto rec_dir_it = filesystem::recursive_directory_iterator(input_dir_path); //before this step must check for the case of a single file
 	int cur_depth = 0;
 	
 	for (auto& dirEntry : rec_dir_it)
