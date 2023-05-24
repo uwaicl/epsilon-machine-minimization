@@ -33,6 +33,7 @@ public:
 	friend vector<eps_machine> get_eps(vector< set_of_machines> set_of_sets);
 
 	void build(filesystem::path input_dir_path, filesystem::path output_lib_path, filesystem::path output_path, string set_name, int L, bool make_dot = 0, bool make_gap = 0, bool make_lookup = 0);
+	friend pair<eps_machine, string> build_one_file(set_of_machines eps, filesystem::path input_file_path, filesystem::path output_lib_path, filesystem::path output_path, string set_name, int L, bool make_dot, bool make_gap, bool make_lookup);
 	set_of_machines minimize(int l, double d, bool checking_transition_probabilities = true, bool strict_comparison_condition = true, bool check_only_for_maximum_length = true, bool make_dot = 0, bool make_gap = 0, bool make_lookup = 0);
 	set_of_machines minimize(int l, double d, string eq_condition, bool make_dot = 0, bool make_gap = 0, bool make_lookup = 0);
 

@@ -56,6 +56,47 @@ void set_of_machines::clear() {
 	eps_lib_path.clear();
 	eps_and_path.clear();
 }
+
+pair<eps_machine, string> build_one_file(set_of_machines eps, filesystem::path input_file_path, filesystem::path output_lib_path, filesystem::path output_path, string set_name, int L, bool make_dot, bool make_gap, bool make_lookup)
+{
+	bool warn = !silent;
+	//cout << dirEntry.path().string() << endl;
+	string cur_filename = input_file_path.stem().string();
+	string cur_mode;
+	for (int i = cur_filename.length() - 1; i >= 0; i--) {
+		if (cur_filename[i] == '_') break;
+		cur_mode += cur_filename[i];
+	}
+	reverse(cur_mode.begin(), cur_mode.end());
+
+	string eps_name = input_file_path.stem().string() + "_L" + to_string(L);
+	eps_machine EM;
+	bool found = eps.find_built_machine(eps.eps_lib_path, eps_name, EM);
+	if (!found) {
+		if (warn) {
+			cout << endl << "Attention! Not all machines are found in the library, it will take time to build them. " << endl;
+			warn = false;
+		}
+		//cout << dirEntry.path().stem().string() << " not found" << endl;
+		bool successful_build = EM.build(eps_name, input_file_path, L, cur_mode);
+		if (!successful_build) eps.building_error(input_file_path);
+		EM.make_JSON(output_lib_path.string());
+	}
+	//eps.eps_and_path.push_back({ EM, output_lib_path.string() });
+	if (make_dot) {
+		EM.make_DOT(output_path.string() + subdir + "DOT_files" + subdir + set_name + subdir, 1, 1);
+	}
+	if (make_gap) {
+		EM.make_GAP(output_path.string() + subdir + "G_files" + subdir + set_name + subdir);
+	}
+	if (make_lookup) {
+		EM.make_LOOKUP(output_path.string() + subdir + "LOOKUP_CSV_files" + subdir + set_name + subdir);
+	}
+	//cout << dirEntry.path().stem().string() << " building finished" << endl;
+	return make_pair(EM, output_lib_path.string());
+};
+
+
 void set_of_machines::build(filesystem::path input_dir_path, filesystem::path output_lib_path, filesystem::path output_path, string set_name, int L, bool make_dot, bool make_gap, bool make_lookup){
 	clear();
 	input_dir_name = input_dir_path.string();
@@ -75,9 +116,15 @@ void set_of_machines::build(filesystem::path input_dir_path, filesystem::path ou
 		filesystem::create_directories(output_path.string() + subdir + "LOOKUP_CSV_files" + subdir + set_name);
 	}
 	my_path cur_output_dir(output_lib_path.string() + subdir + name);
-	auto rec_dir_it = filesystem::recursive_directory_iterator(input_dir_path);
+	
+	if (!(filesystem::is_directory(input_dir_path))) {
+		eps_and_path.push_back(build_one_file(*this, input_dir_path, output_lib_path.string() + subdir + name + subdir, output_path, set_name, L, make_dot, make_gap, make_lookup));
+		return;
+	}
+
+	auto rec_dir_it = filesystem::recursive_directory_iterator(input_dir_path); //before this must check for the file
 	int cur_depth = 0;
-	bool warn = !silent;
+	
 	for (auto& dirEntry : rec_dir_it)
 	{
 		while (rec_dir_it.depth() < cur_depth) {
@@ -89,42 +136,11 @@ void set_of_machines::build(filesystem::path input_dir_path, filesystem::path ou
 			cur_depth++;
 		}
 		else {
-			//cout << dirEntry.path().string() << endl;
-			string cur_filename = dirEntry.path().stem().string();
-			string cur_mode;
-			for (int i = cur_filename.length() - 1; i >= 0; i--) {
-				if (cur_filename[i] == '_') break;
-				cur_mode += cur_filename[i];
-			}
-			reverse(cur_mode.begin(), cur_mode.end());
-
-			string eps_name = dirEntry.path().stem().string() + "_L" + to_string(L);
-			eps_machine EM;
-			bool found = find_built_machine(eps_lib_path, eps_name, EM);
-			if (!found) {
-				if (warn) {
-					cout << endl << "Attention! Not all machines are found in the library, it will take time to build them. " << endl;
-					warn = false;
-				}
-				//cout << dirEntry.path().stem().string() << " not found" << endl;
-				bool successful_build = EM.build(eps_name, dirEntry, L, cur_mode);
-				if (!successful_build) building_error(dirEntry);
-				EM.make_JSON(cur_output_dir.get());
-			}
-			eps_and_path.push_back({ EM, cur_output_dir.get() });
-			if (make_dot) {
-				EM.make_DOT(output_dir + subdir + "DOT_files" + subdir + set_name + subdir, 0, 0);
-			}
-			if (make_gap) {
-				EM.make_GAP(output_dir + subdir + "G_files" + subdir + set_name + subdir);
-			}
-			if (make_lookup) {
-				EM.make_LOOKUP(output_dir + subdir + "LOOKUP_CSV_files" + subdir + set_name + subdir);
-			}
-			//cout << dirEntry.path().stem().string() << " building finished" << endl;
+			eps_and_path.push_back(build_one_file(*this, dirEntry.path(), cur_output_dir.get(), output_path, set_name, L, make_dot, make_gap, make_lookup));
 		}
 	}
 };
+
 set_of_machines set_of_machines::minimize(int l, double d, string eq_condition, bool make_dot, bool make_gap, bool make_lookup) {
 	bool ptp = 0, strict = 0, maxonly = 0;
 	if (eq_condition == "comp_pairwise_prob"){
@@ -148,12 +164,15 @@ set_of_machines set_of_machines::minimize(int l, double d, string eq_condition, 
 	}
 	return minimize(l, d, ptp, strict, maxonly, make_dot, make_gap, make_lookup);
 };
+
 set_of_machines set_of_machines::minimize(int l, double d, bool checking_transition_probabilities, bool strict_comparison_condition, bool check_only_for_maximum_length, bool make_dot, bool make_gap, bool make_lookup) {
 	set_of_machines eps_min;
 	eps_min.input_dir_name = input_dir_name;
 	eps_min.output_dir = output_dir;
 	eps_min.name = name;
-	eps_min.short_name = "MIN_" + name + "_L" + to_string(history_length) + "_l" + to_string(l) + "_d" + to_string(d).substr(2, 3);
+	string d_short = (abs(d - 1) > 0.0001 ? to_string(d).substr(2, 3) : "1e0");
+
+	eps_min.short_name = "MIN_" + name + "_L" + to_string(history_length) + "_l" + to_string(l) + "_d" + d_short;
 	eps_min.detailed_info = detailed_info + " and minimized with parameters: length of the future l = " + to_string(l) + " threshold delta for state comparison d = " + to_string(d);
 
 	eps_min.history_length = history_length;
@@ -175,7 +194,9 @@ set_of_machines set_of_machines::minimize(int l, double d, bool checking_transit
 	for (int i = 0; i < eps_and_path.size(); i++) {
 		eps_machine EM;
 		string EM_path = eps_and_path[i].second;
-		string new_name = eps_and_path[i].first.get_name() + "_l" + to_string(l) + "_d" + to_string(d).substr(2, 3) + "_" + EM.find_short_eq_condition(checking_transition_probabilities, strict_comparison_condition, check_only_for_maximum_length);
+		string d_short = (abs(d - 1) > 0.0001 ? to_string(d).substr(2, 3) : "1e0");
+
+		string new_name = eps_and_path[i].first.get_name() + "_l" + to_string(l) + "_d" + d_short + "_" + EM.find_short_eq_condition(checking_transition_probabilities, strict_comparison_condition, check_only_for_maximum_length);
 		
 		bool found = find_built_machine(eps_lib_path, new_name, EM);
 		if (!found) {
@@ -191,7 +212,7 @@ set_of_machines set_of_machines::minimize(int l, double d, bool checking_transit
 			EM.make_JSON(EM_path);
 		}
 		if (make_dot) {
-			EM.make_DOT(output_dir + subdir + "DOT_files" + subdir + name + subdir, 0, 0);
+			EM.make_DOT(output_dir + subdir + "DOT_files" + subdir + name + subdir, 1, 1);
 		}
 		if (make_gap) {
 			EM.make_GAP(output_dir + subdir + "G_files" + subdir + name + subdir);

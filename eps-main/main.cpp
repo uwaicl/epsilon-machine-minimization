@@ -56,12 +56,12 @@ int main(int argc, char* argv[]) {
 	filesystem::path output_dir = filesystem::current_path(); output_dir.concat(subdir + "EPSILON_ANALYSIS");
 	filesystem::path eps_lib_dir = filesystem::current_path(); eps_lib_dir.concat(subdir + "EPSILON_MACHINE_LIB");
 	//
-	string cur_dir, name_of_the_machine_set, name_of_the_seq_set, eq_condition, dist_type, seq_dir, message_mode, diff_sets_name;
+	string cur_dir, name_of_the_machine_set, name_of_the_seq_set, eq_condition, dist_type, seq_dir, message_mode, diff_sets_name, matching_by;
 	set_of_machines eps_set;
 	vector<set_of_machines> vect_of_sets;
 	int L = 0, l = 0;
 	double delta_t = 0, observation_interval = 0;
-	bool make_dot = 0, make_gap = 0, make_lookup = 0, lk_csv = 0, lk_json = 1, lk_seq_json = 0;
+	bool make_dot = 0, make_gap = 0, make_lookup = 0, lk_csv = 0, lk_json = 1, lk_seq_json = 0, lk_rank_penalized = 0;
 	int sets_num = 0;
 	//
 
@@ -84,6 +84,7 @@ int main(int argc, char* argv[]) {
 
 	while (!cmd_file.eof()) {
 		string command; cmd_file >> command;
+		//cout << command << endl;
 		if (!command.empty() && command[0] == '#') command = "#";
 		switch (int_identifier[command]) {
 		case -2: // empty line
@@ -203,7 +204,7 @@ int main(int argc, char* argv[]) {
 		case 8: // likelihood
 			if (!silent) cout << "Processing the \"Likelihood\" command. ";
 			check_output_directories(output_dir, eps_lib_dir);
-			cmd_file >> cur_dir >> name_of_the_machine_set >> seq_dir >> name_of_the_seq_set >> L >> l >> delta_t >> eq_condition >> lk_csv >> lk_json >> lk_seq_json;
+			cmd_file >> cur_dir >> name_of_the_machine_set >> seq_dir >> name_of_the_seq_set >> L >> l >> delta_t >> eq_condition >> lk_csv >> lk_json >> lk_seq_json >> lk_rank_penalized >> matching_by;
 			cur_input = input_dir; sequences_input = input_dir;
 			cur_input.concat(subdir + cur_dir); sequences_input.concat(subdir + seq_dir);
 			if (!filesystem::directory_entry(cur_input).exists() || !filesystem::directory_entry(sequences_input).exists()) {
@@ -224,7 +225,7 @@ int main(int argc, char* argv[]) {
 				eps_set = eps_set.minimize(l, delta_t, eq_condition, make_dot, make_gap, make_lookup);
 				if (!silent) cout << "Minimized. ";
 			}
-			likelihood(eps_set, sequences_input, output_dir, name_of_the_machine_set, name_of_the_seq_set, lk_csv, lk_json, lk_seq_json);
+			likelihood(eps_set, sequences_input, output_dir, name_of_the_machine_set, name_of_the_seq_set, lk_csv, lk_json, lk_seq_json, lk_rank_penalized, matching_by);
 			if (!silent) cout << "Calculated." << endl;
 			break;
 		case 9: // microstates

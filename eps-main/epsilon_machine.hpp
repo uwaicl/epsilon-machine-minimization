@@ -39,27 +39,7 @@ class eps_machine {
 		number_of_occurrences_of_the_event_after_the_state = vector<vector<int>>(number_of_states, vector<int>(alphabet_size, 0));
 	}
 
-	long long get_mask(string word) {
-		if (word == "IMPOSSIBLE") return -1;
-		if (word == "UNKNOWN") return binpow(alphabet_size, history_length);
-		long long mask = 0;
-		for (int j = 0; j < history_length; j++) {
-			mask *= alphabet_size;
-			mask += (word[j] - 'A');
-		}
-		return mask;
-	}
-	string get_word(long long mask) {
-		if (mask == -1) return "IMPOSSIBLE";
-		if (mask == binpow(alphabet_size, history_length)) return "UNKNOWN";
-		string word;
-		for (int i = 0; i < history_length; i++) {
-			word += 'A' + mask % alphabet_size;
-			mask /= alphabet_size;
-		}
-		reverse(word.begin(), word.end());
-		return word;
-	}
+	
 	int get_number_of_state(string word) {
 		return get_number_of_state(get_mask(word));
 	}
@@ -110,6 +90,28 @@ class eps_machine {
 
 public:
 
+	long long get_mask(string word) {
+		if (word == "IMPOSSIBLE") return -1;
+		if (word == "UNKNOWN") return binpow(alphabet_size, history_length);
+		long long mask = 0;
+		for (int j = 0; j < history_length; j++) {
+			mask *= alphabet_size;
+			mask += (word[j] - 'A');
+		}
+		return mask;
+	}
+	string get_word(long long mask) {
+		if (mask == -1) return "IMPOSSIBLE";
+		if (mask == binpow(alphabet_size, history_length)) return "UNKNOWN";
+		string word;
+		for (int i = 0; i < history_length; i++) {
+			word += 'A' + mask % alphabet_size;
+			mask /= alphabet_size;
+		}
+		reverse(word.begin(), word.end());
+		return word;
+	}
+
 	string get_name() { return name; }
 	int get_alphabet_size() { return alphabet_size; }
 	int get_history_length() { return history_length; }
@@ -137,7 +139,7 @@ public:
 	friend double jaccard_distance_occurrence(eps_machine EPS1, eps_machine EPS2);
 	//friend void build_and_find_initial_states_for_sequences(filesystem::path sequences_of_observations_path, filesystem::path string_set_path, string output_path, int L, int l, double delta_t);
 
-	void make_DOT(string output_path, bool labeled, bool without_impossible_state);
+	void make_DOT(string output_path, bool labeled, bool without_impossible_state, int precision = 2);
 	void make_GAP(string output_path);
 	void make_LOOKUP(string output_path);
 	void make_JSON(string output_path);

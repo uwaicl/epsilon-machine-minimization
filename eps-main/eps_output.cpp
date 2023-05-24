@@ -1,7 +1,7 @@
 #include "std_lib.hpp"
 #include "epsilon_machine.hpp"
 
-void eps_machine::make_DOT(string output_path, bool labeled, bool without_impossible_state) {
+void eps_machine::make_DOT(string output_path, bool labeled, bool without_impossible_state, int precision) {
 	ofstream fout;
 	fout.open(output_path + name + ".dot");
 	fout << "digraph " << name << " {" << endl;
@@ -12,8 +12,8 @@ void eps_machine::make_DOT(string output_path, bool labeled, bool without_imposs
 		for (int ev = 0; ev < alphabet_size; ev++) {
 			if (without_impossible_state && transition[i][ev] == 0) continue;
 			if (labeled)
-				fout << "\"" << state_word[i] << "\"" << " -> " << "\"" << state_word[transition[i][ev]] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(16) << probability[i][ev] << " \"];" << endl;
-			else fout << i << " -> " << "\"" << transition[i][ev] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(16) << probability[i][ev] << " \"];" << endl;
+				fout << "\"" << state_word[i] << "\"" << " -> " << "\"" << state_word[transition[i][ev]] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(precision) << probability[i][ev] << " \"];" << endl;
+			else fout << i << " -> " << "\"" << transition[i][ev] << "\"" << " [label = \"" << char('A' + ev) << ": " << fixed << setprecision(precision) << probability[i][ev] << " \"];" << endl;
 		}
 	}
 	fout << "}" << endl;

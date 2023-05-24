@@ -17,7 +17,7 @@ double epsilon_distance(eps_machine EPS1, eps_machine EPS2) {
 			d += abs(p1 - p2);
 		}
 	}
-	auto coef = (EPS1.mode == "event" ? max(L1, L2) * binpow(alph - 1, max(L1, L2) - 1) : binpow(alph, max(L1, L2)));
+	auto coef = (EPS1.mode == "event" ? alph * binpow(alph - 1, max(L1, L2) - 1) : binpow(alph, max(L1, L2)));
 	d /= coef;
 	return d;
 };
@@ -40,7 +40,7 @@ double jaccard_distance_occurrence(eps_machine EPS1, eps_machine EPS2) {
 		else if (sum_max == 0) j_d += 0; // at least one state is present and at least one state is dead
 		else j_d += 1 - 1.0 * sum_min / sum_max;
 	}
-	auto coef = (EPS1.mode == "event" ? EPS1.get_history_length() * binpow(EPS1.get_alphabet_size() - 1, EPS1.get_history_length() - 1) : binpow(EPS1.get_alphabet_size(), EPS1.get_history_length()));
+	auto coef = (EPS1.mode == "event" ? EPS1.get_alphabet_size() * binpow(EPS1.get_alphabet_size() - 1, EPS1.get_history_length() - 1) : binpow(EPS1.get_alphabet_size(), EPS1.get_history_length()));
 	j_d /= coef;
 	return j_d;
 };
@@ -48,9 +48,11 @@ double jaccard_distance_occurrence(eps_machine EPS1, eps_machine EPS2) {
 void pairwise_distance(string dist_type, set_of_machines eps_set, filesystem::path output_path, string set_filename) {
 	
 	my_path output_dir(output_path.string() + subdir + "Distance");
-	string filename = set_filename + "_L" + to_string(eps_set.get_history_length());
-	if (eps_set.is_minimized()) 
-		filename += "_l" + to_string(eps_set.get_length_of_future()) + "_d" + to_string(eps_set.get_delta()).substr(2, 3) + "_" + eps_set.get_short_eq_condition();
+	string filename = set_filename + "_L" + to_string(eps_set.get_history_length()), d_short;
+	if (eps_set.is_minimized()) {
+		d_short = (abs(eps_set.get_delta() - 1) > 0.0001 ? to_string(eps_set.get_delta()).substr(2, 3) : "1e0");
+		filename += "_l" + to_string(eps_set.get_length_of_future()) + "_d" + d_short + "_" + eps_set.get_short_eq_condition();
+	}
 
 		auto eps = eps_set.get_eps();
 

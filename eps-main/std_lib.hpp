@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <math.h>
 #include <vector>
+#include<deque>
 #include <string>
 #include <iomanip>
 #include <time.h>
