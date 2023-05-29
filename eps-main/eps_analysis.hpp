@@ -14,6 +14,6 @@ void differentL_pairwise_distance(vector<set_of_machines> &eps_sets, filesystem:
 
 void pairwise_distance(string dist_type, set_of_machines eps_set, filesystem::path output_path, string set_filename);
 
-void minimization_states_dendrogram(eps_machine eps, deque<double> deltas, filesystem::path output_path, string eps_filename);
+void minimization_states_dendrogram(set_of_machines eps_set, string set_name, deque<double> deltas, filesystem::path output_path, string format = "svg");
 
 #endif // !_EPS_ANALYSIS_H_

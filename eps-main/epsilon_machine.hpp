@@ -39,15 +39,17 @@ class eps_machine {
 		number_of_occurrences_of_the_event_after_the_state = vector<vector<int>>(number_of_states, vector<int>(alphabet_size, 0));
 	}
 
+	long long get_mask(string word) {
+		if (word == "IMPOSSIBLE") return -1;
+		if (word == "UNKNOWN") return binpow(alphabet_size, history_length);
+		long long mask = 0;
+		for (int j = 0; j < history_length; j++) {
+			mask *= alphabet_size;
+			mask += (word[j] - 'A');
+		}
+		return mask;
+	}
 	
-	int get_number_of_state(string word) {
-		return get_number_of_state(get_mask(word));
-	}
-	int get_number_of_state(long long mask) {
-		auto lb = state_num.lower_bound({ mask, -1 });
-		if (lb == state_num.end() || lb->first != mask) return -1;
-		else return lb->second;
-	}
 	string get_words_from_the_state(int i) { return state_word[i]; }
 
 	long long get_next_mask(long long mask, int event) {
@@ -90,16 +92,6 @@ class eps_machine {
 
 public:
 
-	long long get_mask(string word) {
-		if (word == "IMPOSSIBLE") return -1;
-		if (word == "UNKNOWN") return binpow(alphabet_size, history_length);
-		long long mask = 0;
-		for (int j = 0; j < history_length; j++) {
-			mask *= alphabet_size;
-			mask += (word[j] - 'A');
-		}
-		return mask;
-	}
 	string get_word(long long mask) {
 		if (mask == -1) return "IMPOSSIBLE";
 		if (mask == binpow(alphabet_size, history_length)) return "UNKNOWN";
@@ -110,6 +102,15 @@ public:
 		}
 		reverse(word.begin(), word.end());
 		return word;
+	}
+
+	int get_number_of_state(string word) {
+		return get_number_of_state(get_mask(word));
+	}
+	int get_number_of_state(long long mask) {
+		auto lb = state_num.lower_bound({ mask, -1 });
+		if (lb == state_num.end() || lb->first != mask) return -1;
+		else return lb->second;
 	}
 
 	string get_name() { return name; }
@@ -147,6 +148,7 @@ public:
 
 	friend void  to_json(json& j, const eps_machine& eps);
 	friend void  from_json(const json& j, eps_machine& eps);
+	//friend void minimization_states_dendrogram(set_of_machines eps_set, deque<double> deltas, filesystem::path output_path);
 };
 #endif // !_EPSILON_MACHINE_H_
 

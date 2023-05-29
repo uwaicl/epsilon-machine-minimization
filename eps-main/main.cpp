@@ -39,7 +39,8 @@ int main(int argc, char* argv[]) {
 		{"Likelihood", 8},
 		{"Microstates", 9},
 		{"Message", 10},
-		{"#", 11}
+		{"Dendrogram", 11},
+		{"#", 12}
 	};
 #ifdef _WIN32
 	subdir = "\\";
@@ -56,13 +57,14 @@ int main(int argc, char* argv[]) {
 	filesystem::path output_dir = filesystem::current_path(); output_dir.concat(subdir + "EPSILON_ANALYSIS");
 	filesystem::path eps_lib_dir = filesystem::current_path(); eps_lib_dir.concat(subdir + "EPSILON_MACHINE_LIB");
 	//
-	string cur_dir, name_of_the_machine_set, name_of_the_seq_set, eq_condition, dist_type, seq_dir, message_mode, diff_sets_name, matching_by;
+	string cur_dir, name_of_the_machine_set, name_of_the_seq_set, eq_condition, dist_type, seq_dir, message_mode, diff_sets_name, matching_by, format;
 	set_of_machines eps_set;
 	vector<set_of_machines> vect_of_sets;
-	int L = 0, l = 0;
+	int L = 0, l = 0, num_of_deltas;
 	double delta_t = 0, observation_interval = 0;
 	bool make_dot = 0, make_gap = 0, make_lookup = 0, lk_csv = 0, lk_json = 1, lk_seq_json = 0, lk_rank_penalized = 0;
 	int sets_num = 0;
+	deque<double>deltas;
 	//
 
 	if ((string)(argv[1]) == "testall") {
@@ -253,7 +255,42 @@ int main(int argc, char* argv[]) {
 			}
 			else cout << "Error: unknown message mode." << endl;
 			break;
-		case 11: // comment in cmd_file, identifier '#'
+		case 11: // dendrogram
+			//(eps_machine eps, deque<double> deltas, filesystem::path output_path, string eps_filename)
+			if (!silent) cout << "Processing the \"Dendrogram\" command. ";
+			check_output_directories(output_dir, eps_lib_dir);
+			cmd_file >> cur_dir >> name_of_the_machine_set >> L >> l >> eq_condition >> num_of_deltas;
+			deltas.clear();
+			for (int i = 0; i < num_of_deltas; i++) {
+				double xxx; 
+				cmd_file >> xxx; deltas.push_back(xxx);
+			}
+			cmd_file >> format;
+			cur_input = input_dir;
+			cur_input.concat(subdir + cur_dir);
+			if (!filesystem::directory_entry(cur_input).exists()) {
+				cout << "Error: Input data directory doesn't exist" << endl; return(0);
+			}
+			if (L <= 0) {
+				cout << "Error: History length of epsilon machine must be positive integer number." << endl; return(0);
+			}
+			/*if (l < 0) {
+				cout << "Error: Length of future for epsilon machine minimization must be non negative integer number." << endl; return(0);
+			}
+			if (delta_t < 0 || delta_t > 1) {
+				cout << "Error: Threshold delta for epsilon machine minimization must be real number in range [0..1]." << endl; return(0);
+			}*/
+			
+			eps_set.build(cur_input, eps_lib_dir, output_dir, name_of_the_machine_set, L);
+			if (!silent) cout << "Built. ";
+			/*if (l > 0) {
+				eps_set = eps_set.minimize(l, delta_t, eq_condition, make_dot, make_gap, make_lookup);
+				if (!silent) cout << "Minimized. ";
+			}*/
+			minimization_states_dendrogram(eps_set, name_of_the_machine_set, deltas, output_dir, format);
+			if (!silent) cout << "Calculated." << endl;
+			break;
+		case 12: // comment in cmd_file, identifier '#'
 			getline(cmd_file, command);
 			break;
 		default:
