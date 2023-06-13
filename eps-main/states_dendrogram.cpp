@@ -3,6 +3,26 @@
 #include "set_of_eps_machines.hpp"
 #include "epsilon_machine.hpp"
 
+string get_color_intensity(set<string> united_words) {
+	// \"A\":\"red\", \"B\":\"blue\",\"C\":\"green\",\"D\":\"orange\", \"E\":\"pink\"
+	double colr[5] = { 0 };
+	int sz = united_words.size();
+	int k = 1, w_len = (*united_words.begin()).size(), s = 0;
+	for (int i = 0; i < w_len; i++) {
+		s += k;
+		for (auto m : united_words) {
+			colr[m[i] - 'A'] += k;
+		}
+		k *= 2;
+	}
+	string ans = "";
+	for (int i = 0; i < 5; i++) {
+		colr[i] *= 255.0 / s / sz;
+		ans += to_string(colr[i]) + (i + 1 < 5 ? "," : "");
+	}
+	return ans;
+};
+
 void minimization_states_dendrogram(set_of_machines eps_set, string set_name, deque<double> deltas, filesystem::path output_path, string format = "svg") {
 	
 	string output = output_path.string() + subdir + "Dendrogram" + subdir + set_name;
@@ -20,7 +40,7 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 
 	for (auto eps : machines) {
 		reverse(deltas.begin(), deltas.end());
-
+		vector<int> num_of_states;
 		string filename = eps.get_name() + "_states_dendrogram";
 
 		// test; test.open(output_path.string() + subdir + "Dendrogram" + subdir + filename + ".py");
@@ -54,6 +74,21 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 		fout << "\tfor w in word:" << endl;
 		fout << "\t\trect = patches.Rectangle((x, y-0.4), wd, 0.8, facecolor=colors[w]); x = x - wd;  ax.add_patch(rect);" << endl;
 
+
+		fout << "def get_rgb_color(red, blue, green, orange, pink):" << endl;
+		fout << "\ttotal_intensity = red + blue + green + orange + pink;" << endl;
+		fout << "\tred_ratio = red / total_intensity;" << endl;
+		fout << "\tblue_ratio = blue / total_intensity;" << endl;
+		fout << "\tgreen_ratio = green / total_intensity;" << endl;
+
+		fout << "\tred_ratio += orange / total_intensity;" << endl;
+		fout << "\tgreen_ratio += orange / total_intensity;" << endl;
+
+		fout << "\tred_ratio += pink / total_intensity;" << endl;
+		fout << "\tblue_ratio += pink / total_intensity;" << endl;
+
+		fout << "\treturn[red_ratio, green_ratio, blue_ratio]" << endl;
+
 		vector<int> figheight = { 2,5,10,40,140,25,30 };
 		int figwidth = 10;
 		if (deltas.size() < 7) figwidth = 5;
@@ -75,11 +110,12 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 		int k = 1;
 		int delt_cnt = deltas.size() - 2;
 		bool error_in_tree_structure = false;
-
+		num_of_states.push_back(eps.get_number_of_states());
 		for (int zz = 1; zz < deltas.size(); zz++) {
 			double d = deltas[zz];
 			int state_num = 0, min_class_number_with_same_parent = 0, cur_parent = 0;
 			auto min_eps = eps; min_eps.minimize(L, d);
+			num_of_states.push_back(min_eps.get_number_of_states());
 			/*cout << "delta = " << d << " states = " << min_eps.get_number_of_states() << endl;
 			for (int i = 0; i < binpow(eps.get_alphabet_size(), eps.get_history_length()); i++) {
 				cout << min_eps.get_word(i) << " - " << min_eps.get_number_of_state(i) << endl;
@@ -144,10 +180,11 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 		vector<double> delta_x_coords(deltas.size(), 0);
 
 		reverse(deltas.begin(), deltas.end());
+		reverse(num_of_states.begin(), num_of_states.end());
 
-		fout << "deltas = [\"pre\"";
+		fout << "deltas = [\"pre " << "(#" << num_of_states[0]-2 << ")\"";
 		for (int i = 1; i < deltas.size() - 1; i++) {
-			fout << ",\"" << deltas[i] << "\"";
+			fout << ",\"" << deltas[i] << " (#" << num_of_states[i]-2 << ")" << "\"";
 		}
 		fout << "];" << endl;
 		fout << "delt_positions  = [0";
@@ -172,9 +209,28 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 			cout << endl;
 		}*/
 
+		//draw colors for pre
+
+		{
+			set<string> united_words;
+			int rect_y1 = 1e9, rect_y2 = -1;
+			for (int j = 0; j < ordered_words.size(); j++) {
+				united_words.insert(eps.get_word(ordered_words[j]));
+				rect_y1 = j + 1; rect_y2 = j + 1;
+				string color = get_color_intensity(united_words);
+
+				fout << "rect = patches.Rectangle((" << delta_x_coords[0] << "," << rect_y1 - 0.5 << "), " << delta_x_coords[1] - delta_x_coords[0] << ",";
+				fout << rect_y2 - rect_y1 + 1 << ", facecolor = get_rgb_color(" << color << "), alpha = 0.5); ax.add_patch(rect);" << endl;
+
+				united_words.clear();
+			}
+		}
+
+		///
 		for (int i = 1; i < deltas.size() - 1; i++) {
 			//what is united with ith delta
-			set<int> unite; int cur_class = 1;
+			set<int> unite; int cur_class = 1; set<string> united_words;
+			int rect_y1 = 1e9, rect_y2 = -1;
 			for (int j = 0; j <= ordered_words.size(); j++) {
 				if (j == ordered_words.size() || num_of_state_of_word[i][ordered_words[j]] != cur_class) {//output
 
@@ -186,12 +242,21 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 						max_coord = max(max_coord, union_y_coords[i - 1][*it]);
 					}
 					fout << "]," << delta_x_coords[i - 1] << "," << delta_x_coords[i] << ");" << endl;
+					string color = get_color_intensity(united_words);
+					if (i + 1 < deltas.size() - 1) {
+						fout << "rect = patches.Rectangle((" << delta_x_coords[i] << "," << rect_y1 - 0.5 << "), " << delta_x_coords[i + 1] - delta_x_coords[i] << ",";
+						fout << rect_y2 - rect_y1 + 1 << ", facecolor = get_rgb_color(" << color << "), alpha = 0.5); ax.add_patch(rect);" << endl;
+					}
 
 					union_y_coords[i][cur_class] = (min_coord + max_coord) / 2.0;
 					if (j < ordered_words.size()) cur_class = num_of_state_of_word[i][ordered_words[j]];
-					unite.clear();
+					unite.clear(); united_words.clear(); rect_y1 = 1e9; rect_y2 = -1;
 				}
-				if (j < ordered_words.size()) unite.insert(num_of_state_of_word[i - 1][ordered_words[j]]);
+				if (j < ordered_words.size()) {
+					unite.insert(num_of_state_of_word[i - 1][ordered_words[j]]);
+					rect_y1 = min(rect_y1, j + 1), rect_y2 = max(rect_y2, j + 1);
+					united_words.insert(eps.get_word(ordered_words[j]));
+				}
 			}
 		}
 
@@ -218,7 +283,7 @@ void minimization_states_dendrogram(set_of_machines eps_set, string set_name, de
 		system((output + subdir + filename + ".py").c_str());
 		///
 
-		filesystem::remove(output + subdir + filename + ".py");
+		//filesystem::remove(output + subdir + filename + ".py");
 	}
 }
 
